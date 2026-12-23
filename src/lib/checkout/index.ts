@@ -79,18 +79,22 @@ export async function pixMercadoPago(cobrancaId: string, email: string) {
   return { copiaCola: qr, imagem: p.point_of_interaction?.transaction_data?.qr_code_base64 ?? null, pagamentoId: String(p.id) };
 }
 
-async function conferirMercadoPago(v: Valores, token: string, pagamentoId?: string): Promise<boolean> {
+type PagamentoMP = { status?: string; external_reference?: string; currency_id?: string; transaction_amount?: number };
+
+async function conferirMercadoPago(v: Valores, token: string, valor: number, pagamentoId?: string): Promise<boolean> {
+  const corresponde = (p: PagamentoMP) =>
+    p.status === "approved" && p.external_reference === token &&
+    p.currency_id === "BRL" && p.transaction_amount === valor / 100;
   const h = { authorization: `Bearer ${v.accessToken}` };
   if (pagamentoId) {
     const r = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(pagamentoId)}`, { headers: h, cache: "no-store" });
     if (!r.ok) return false;
-    const p = (await r.json()) as { status?: string; external_reference?: string };
-    return p.status === "approved" && p.external_reference === token;
+    return corresponde(await r.json());
   }
   const r = await fetch(`https://api.mercadopago.com/v1/payments/search?external_reference=${encodeURIComponent(token)}&status=approved`, { headers: h, cache: "no-store" });
   if (!r.ok) return false;
-  const d = (await r.json()) as { results?: unknown[] };
-  return (d.results?.length ?? 0) > 0;
+  const d = (await r.json()) as { results?: PagamentoMP[] };
+  return d.results?.some(corresponde) ?? false;
 }
 
 /** Assinatura do webhook do Mercado Pago (x-signature: ts=..,v1=..). */
@@ -222,7 +226,7 @@ export async function conferirPagamento(cobrancaId: string, pista?: { pagamentoI
   if (!v) return false;
   let pago = false;
   try {
-    if (c.provedor === "mercadopago") pago = await conferirMercadoPago(v, c.token, pista?.pagamentoId);
+    if (c.provedor === "mercadopago") pago = await conferirMercadoPago(v, c.token, c.valor, pista?.pagamentoId);
     else if (c.provedor === "stripe") pago = await conferirStripe(v, c.externoId);
     else if (c.provedor === "asaas") pago = await conferirAsaas(v, c.externoId);
   } catch {
@@ -237,9 +241,8 @@ export async function confirmarPagamento(cobrancaId: string, como: "provedor" | 
   if (!r.count) return false;
   const c = await db.cobranca.findUniqueOrThrow({ where: { id: cobrancaId } });
   if (c.negocioId) {
-    const n = await db.negocio.findUnique({ where: { id: c.negocioId }, select: { valorFechado: true } });
     await registrarEvento({ negocioId: c.negocioId, agente: "CHECKOUT", tipo: "PAGAMENTO", texto: `Pagou ${brl(c.valor)} (${c.titulo})${como === "manual" ? " · confirmado à mão" : ""}` });
-    await moverEtapa(c.negocioId, "FECHADO", { agente: "CHECKOUT" }, { valorFechado: (n?.valorFechado ?? 0) + c.valor });
+    await moverEtapa(c.negocioId, "FECHADO", { agente: "CHECKOUT" });
   }
   await enviarEmailAdmin(`Pagamento recebido: ${brl(c.valor)}`, `<p><b>${c.titulo}</b> foi pago${c.nomeCliente ? ` por ${c.nomeCliente}` : ""}${c.email ? ` (${c.email})` : ""}.</p>`).catch(() => null);
   return true;

@@ -7,7 +7,7 @@ import { moverCartao } from "@/acoes/operacao";
 import { Avatar } from "@/components/ui";
 import { ETAPAS } from "@/lib/etapas";
 
-export type Cartao = { id: string; nome: string; cidade: string | null; etapa: string; ultimo: string | null; quando: string; valor: string | null; alerta: string | null };
+export type Cartao = { comercial:string|null; demo:boolean; id: string; nome: string; cidade: string | null; etapa: string; ultimo: string | null; quando: string; valor: string | null; alerta: string | null };
 
 /** Esteira: arrasta o cartão entre colunas (no celular, troca pela lista de etapas). */
 export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
@@ -18,6 +18,10 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
 
   const soltar = (id: string, etapa: string) => {
     if (lista.find((c) => c.id === id)?.etapa === etapa) return;
+    if(etapa==="PREVIA_PRONTA" && !lista.find(c=>c.id===id)?.demo) {
+      window.alert("Abra a ficha e vincule uma demonstração revisada.");
+      return;
+    }
     iniciar(async () => {
       mover({ id, etapa });
       await moverCartao(id, etapa);
@@ -69,6 +73,8 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                         {c.cidade && <p className="text-[12px] text-tinta-3">{c.cidade}</p>}
                       </div>
                     </div>
+                    {c.demo && <p className="text-xs text-ok">Demonstração revisada</p>}
+                    {c.comercial && <p className="text-xs mt-2">{c.comercial}</p>}
                     {c.valor && <p className="num mt-1 text-[13px] text-ok">{c.valor}</p>}
                     {c.alerta && <p className="mt-1 text-[12px] text-alerta">{c.alerta}</p>}
                     {c.ultimo && <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-tinta-2">{c.ultimo}</p>}

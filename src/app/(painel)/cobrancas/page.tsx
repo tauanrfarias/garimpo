@@ -44,7 +44,7 @@ export default async function Cobrancas() {
                 </Campo>
                 <div className="grid grid-cols-2 gap-3">
                   <Campo rotulo="Valor (R$)">
-                    <input name="valor" className="campo num" inputMode="decimal" placeholder="497,00" required />
+                    <input name="valor" className="campo num" inputMode="decimal" placeholder="Valor acordado" required />
                   </Campo>
                   <Campo rotulo="Vale por (dias)">
                     <input name="validade" type="number" min={1} max={90} defaultValue={7} className="campo num" />

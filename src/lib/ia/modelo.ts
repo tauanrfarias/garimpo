@@ -1,7 +1,8 @@
-import "server-only";
+﻿import "server-only";
 
 import { ativo, integracao, type Valores } from "@/lib/config";
-import { conferirTeto, registrarGasto, TetoAtingido, type Uso } from "@/lib/custos";
+import { Controle, chaveContexto, modeloEscolhido, type Contexto } from "./controle";
+import { lerPrecos, precoDoModelo, conferirTeto, registrarGasto, TetoAtingido, type Uso } from "@/lib/custos";
 
 /**
  * Uma porta só para qualquer IA conectada em Conexões → IA (veio da Central):
@@ -51,7 +52,7 @@ async function buscar(p: string, url: string, init: RequestInit, timeoutMs: numb
 
 type Pedido = { provedor: string; valores: Valores; sistema: string; mensagens: MensagemIa[]; maxTokens?: number; timeoutMs?: number };
 
-export async function chamarCom(p: Pedido): Promise<RespostaIa> {
+async function executar(p: Pedido, m: Medidas): Promise<RespostaIa> {
   const chave = String(p.valores.chave ?? "");
   const modelo = String(p.valores.modelo ?? "").trim();
   if (!modelo) throw new ErroIa("Escolha um modelo em Conexões → IA.");
@@ -67,9 +68,12 @@ export async function chamarCom(p: Pedido): Promise<RespostaIa> {
       body: JSON.stringify({ model: modelo, max_tokens: max, system: p.sistema, messages: p.mensagens.map((m) => ({ role: m.papel === "usuario" ? "user" : "assistant", content: m.texto })) }),
     }, t);
     if (!r.ok) throw erroHttp(p.provedor, r.status, await r.text(), chave);
-    const d = (await r.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
+    const d = (await r.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { cache_read_input_tokens?: number; cache_creation_input_tokens?: number; input_tokens?: number; output_tokens?: number } };
+    m.cache = d.usage?.cache_read_input_tokens ?? null;
+    m.entrada = d.usage?.input_tokens == null ? null : d.usage.input_tokens + (m.cache ?? 0) + (d.usage.cache_creation_input_tokens ?? 0);
+    m.saida = d.usage?.output_tokens ?? null;
     if (d.stop_reason === "refusal") throw new ErroIa("Claude se recusou a responder.");
-    return { ...base, texto: (d.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim(), tokensEntrada: d.usage?.input_tokens ?? 0, tokensSaida: d.usage?.output_tokens ?? 0, cortada: d.stop_reason === "max_tokens" };
+    return { ...base, texto: (d.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim(), tokensEntrada: m.entrada ?? 0, tokensSaida: d.usage?.output_tokens ?? 0, cortada: d.stop_reason === "max_tokens" };
   }
 
   if (p.provedor === "google") {
@@ -79,7 +83,10 @@ export async function chamarCom(p: Pedido): Promise<RespostaIa> {
       body: JSON.stringify({ systemInstruction: { parts: [{ text: p.sistema }] }, contents: p.mensagens.map((m) => ({ role: m.papel === "usuario" ? "user" : "model", parts: [{ text: m.texto }] })), generationConfig: { maxOutputTokens: max } }),
     }, t);
     if (!r.ok) throw erroHttp(p.provedor, r.status, await r.text(), chave);
-    const d = (await r.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[]; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } };
+    const d = (await r.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[]; usageMetadata?: { cachedContentTokenCount?: number; promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } };
+    m.cache = d.usageMetadata?.cachedContentTokenCount ?? null;
+    m.entrada = d.usageMetadata?.promptTokenCount ?? null;
+    m.saida = d.usageMetadata?.candidatesTokenCount == null ? null : d.usageMetadata.candidatesTokenCount + (d.usageMetadata.thoughtsTokenCount ?? 0);
     const c = d.candidates?.[0];
     if (c?.finishReason === "SAFETY") throw new ErroIa("Gemini se recusou a responder.");
     const u = d.usageMetadata ?? {};
@@ -104,25 +111,73 @@ export async function chamarCom(p: Pedido): Promise<RespostaIa> {
     }),
   }, t);
   if (!r.ok) throw erroHttp(p.provedor, r.status, await r.text(), chave);
-  const d = (await r.json()) as { choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } };
+  const d = (await r.json()) as { choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[]; usage?: { prompt_tokens_details?: { cached_tokens?: number }; prompt_cache_hit_tokens?: number; prompt_tokens?: number; completion_tokens?: number; cost?: number } };
+  m.cache = d.usage?.prompt_tokens_details?.cached_tokens ?? d.usage?.prompt_cache_hit_tokens ?? null;
+  m.entrada = d.usage?.prompt_tokens ?? null;
+  m.saida = d.usage?.completion_tokens ?? null;
+  m.real = d.usage?.cost ?? null;
   const e = d.choices?.[0];
   if (e?.message?.refusal) throw new ErroIa("A IA se recusou a responder.");
   return { ...base, texto: (e?.message?.content ?? "").trim(), tokensEntrada: d.usage?.prompt_tokens ?? 0, tokensSaida: d.usage?.completion_tokens ?? 0, cortada: e?.finish_reason === "length", custoUsd: typeof d.usage?.cost === "number" ? d.usage.cost : null };
 }
 
-/** Chama a IA ligada em Conexões, confere o teto do dia e grava o gasto. Sem IA ligada: ErroIa. */
-export async function chamarIa(p: Omit<Pedido, "provedor" | "valores"> & { uso?: Uso }): Promise<RespostaIa> {
+type Medidas = { entrada: number | null; saida: number | null; cache: number | null; real: number | null };
+const controle = new Controle<RespostaIa>();
+
+export async function chamarCom(p: Pedido, contexto: Contexto = { agente: "conexoes", tarefa: "teste" }): Promise<RespostaIa> {
+  const inicio = Date.now();
+  const modelo = String(p.valores.modelo ?? "").trim();
+  const m: Medidas = { entrada: null, saida: null, cache: null, real: null };
+  const chave = contexto.lead && !contexto.tentativa && ["sugestao", "ia_escreve"].includes(contexto.tarefa)
+    ? chaveContexto([contexto, p, process.env.IA_MAX_SAIDA]) : null;
+  let resultado = "bloqueado";
+  let hit = false;
+  let estimativa: number | null = null;
+  try {
+    const anterior = chave && controle.obter(chave);
+    if (anterior) {
+      hit = true;
+      resultado = "ok";
+      return { ...anterior, tokensEntrada: 0, tokensSaida: 0, custoUsd: null };
+    }
+    await conferirTeto();
+    const maxTokens = controle.reservar(contexto, p.maxTokens ?? 1200);
+    resultado = "erro";
+    const r = await executar({ ...p, maxTokens }, m);
+    resultado = r.cortada ? "cortada" : r.texto ? "ok" : "vazia";
+    if (chave && resultado === "ok") controle.guardar(chave, { ...r });
+    return r;
+  } catch (erro) {
+    if (erro instanceof TetoAtingido || (resultado === "bloqueado" && erro instanceof Error)) throw new ErroIa(erro.message);
+    throw erro;
+  } finally {
+    const latenciaMs = Date.now() - inicio;
+    if (m.entrada != null && m.saida != null) {
+      const preco = await lerPrecos().then(p => precoDoModelo(p, modelo)).catch(() => null);
+      if (preco) estimativa = (m.entrada * preco.entrada + m.saida * preco.saida) / 1e6;
+    }
+    const dados = { ...contexto, lead: contexto.lead ?? null, tentativa: contexto.tentativa ?? 0, latenciaMs,
+      tokensEntrada: m.entrada, tokensSaida: m.saida, tokensCache: m.cache, estimativaUsd: estimativa,
+      realUsd: m.real, resultado, cache: hit ? "hit" : chave ? "miss" : "off" };
+    console.info("[ia.uso]", JSON.stringify({ provedor: p.provedor, modelo, ...dados }));
+    if (!hit && resultado !== "bloqueado" && (resultado !== "erro" || m.real != null || m.entrada != null || m.saida != null)) {
+      await registrarGasto({ tipo: contexto.tarefa, grupo: "ia", provedor: p.provedor, modelo,
+        tokensEntrada: m.entrada ?? undefined, tokensSaida: m.saida ?? undefined,
+        custoUsd: m.real ?? estimativa, estimado: m.real == null, negocioId: contexto.lead,
+        agenteNome: contexto.agente, descricao: JSON.stringify(dados) });
+    }
+  }
+}
+
+export async function chamarIa(p: Omit<Pedido, "provedor" | "valores"> & { uso?: Uso & Partial<Contexto> }): Promise<RespostaIa> {
   const a = await ativo("ia");
   if (!a) throw new ErroIa("Nenhuma IA ligada. Conecte uma em Conexões → IA.");
-  try {
-    await conferirTeto();
-  } catch (e) {
-    if (e instanceof TetoAtingido) throw new ErroIa(e.message);
-    throw e;
-  }
-  const r = await chamarCom({ ...p, provedor: a.id, valores: a.valores });
-  await registrarGasto({ tipo: p.uso?.tipo ?? "resposta", grupo: "ia", provedor: a.id, modelo: r.modelo, tokensEntrada: r.tokensEntrada, tokensSaida: r.tokensSaida, custoUsd: r.custoUsd ?? null, negocioId: p.uso?.negocioId });
-  return r;
+  const tarefa = p.uso?.tipo ?? "resposta";
+  const modelo = modeloEscolhido(a.id, String(a.valores.modelo ?? ""), tarefa);
+  return chamarCom({ ...p, provedor: a.id, valores: { ...a.valores, modelo } }, {
+    tarefa, agente: p.uso?.agente ?? "conversa", lead: p.uso?.negocioId,
+    tentativa: p.uso?.tentativa, landing: p.uso?.landing, campanha: p.uso?.campanha,
+  });
 }
 
 export async function iaLigada() {
@@ -135,7 +190,6 @@ export async function testarIa(p: string): Promise<{ ok: boolean; mensagem: stri
   if (!v) return { ok: false, mensagem: "Salve a chave antes de testar." };
   try {
     const r = await chamarCom({ provedor: p, valores: v, sistema: "Responda só com a palavra OK.", mensagens: [{ papel: "usuario", texto: "Teste de conexão. Responda OK." }], maxTokens: 64, timeoutMs: 30_000 });
-    await registrarGasto({ tipo: "teste", grupo: "ia", provedor: p, modelo: r.modelo, tokensEntrada: r.tokensEntrada, tokensSaida: r.tokensSaida, custoUsd: r.custoUsd ?? null });
     const extra = await contarModelos(p, v).catch(() => null);
     return { ok: true, mensagem: `${NOME[p] ?? p} respondeu com ${r.modelo}${extra ? ` · a chave enxerga ${extra}` : ""}.` };
   } catch (e) {

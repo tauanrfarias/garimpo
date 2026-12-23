@@ -75,7 +75,7 @@ export function Copiar({ texto, rotulo = "Copiar", className = "btn btn-linha bt
           setFeito(true);
           setTimeout(() => setFeito(false), 1600);
         } catch {
-          /* sem permissão de área de transferência */
+          window.prompt("Selecione e copie o texto manualmente", texto);
         }
       }}
     >

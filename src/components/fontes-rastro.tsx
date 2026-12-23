@@ -23,7 +23,7 @@ export function IconeFonte({ id, tamanho = 14 }: { id: string; tamanho?: number 
 /** Fileira das fontes: as ligadas acesas, as outras com o atalho para ligar. */
 export function FileiraFontes({ ligadas }: { ligadas: string[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Fontes de busca">
+    <ul className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Fontes de busca">
       {Object.entries(FONTES).map(([id, f]) => {
         const on = ligadas.includes(id);
         return (
@@ -36,7 +36,7 @@ export function FileiraFontes({ ligadas }: { ligadas: string[] }) {
                 <f.Ic className="h-5 w-5" aria-hidden />
               </span>
               <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-[14px] font-semibold">
+                <span className="flex items-center gap-1.5 text-[14px] font-semibold [overflow-wrap:anywhere]">
                   {f.nome}
                   <span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-ok" : "bg-tinta-3/40"}`} aria-hidden />
                 </span>

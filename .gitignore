@@ -18,6 +18,7 @@ public/uploads/
 servicos/voz/.vozes
 /triagem-*/
 /demos/
+/clientes/
 .env.*
 !.env.example
 *.sqlite*

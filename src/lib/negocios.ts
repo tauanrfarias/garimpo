@@ -1,3 +1,4 @@
+import { linkDemo, avisoDemo } from "./demonstracao";
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -48,7 +49,13 @@ export async function registrarEvento(
   });
 }
 
+export async function demoAtual(negocioId:string,c:Cliente=db) {
+  const e=await c.evento.findFirst({where:{negocioId,tipo:"DEMONSTRACAO"},orderBy:[{criadoEm:"desc"},{id:"desc"}]});
+  return e ? linkDemo(e.texto) : null;
+}
+
 async function aplicar(c: Cliente, id: string, de: string, para: Etapa, autor: Autor, extra: Prisma.NegocioUpdateInput = {}, motivo?: Motivo | null) {
+  if (para==="PREVIA_PRONTA" && !await demoAtual(id,c)) throw Error(avisoDemo);
   const motivoDescarte = para === "DESCARTADO" ? (motivo ?? "outro") : null;
   await c.negocio.update({ where: { id }, data: { etapa: para, etapaEm: new Date(), motivoDescarte, ...extra } });
   await registrarEvento(
@@ -102,11 +109,11 @@ export type NovoNegocio = {
  * (nunca prospecta o mesmo duas vezes).
  */
 export async function criarNegocio(dados: NovoNegocio, autor: Autor): Promise<{ negocio: { id: string; nome: string }; novo: boolean }> {
-  const whatsapp = normalizarNumero(dados.whatsapp ?? null) ?? (dados.whatsapp ? null : normalizarNumero(dados.telefone ?? null));
+  const whatsapp = normalizarNumero(dados.whatsapp ?? null);
   const ou: Prisma.NegocioWhereInput[] = [];
   if (dados.placeId) ou.push({ placeId: dados.placeId });
-  const vs = variantes(whatsapp);
-  if (vs.length) ou.push({ whatsapp: { in: vs } });
+  const vs = [...variantes(whatsapp), ...variantes(dados.telefone)];
+  if (vs.length) ou.push({ whatsapp: { in: vs } }, {telefone:{in:vs}});
   if (ou.length) {
     const existe = await db.negocio.findFirst({ where: { OR: ou }, select: { id: true, nome: true } });
     if (existe) return { negocio: existe, novo: false };
@@ -146,7 +153,7 @@ export async function numerosDaSemana(agora = new Date()) {
       (await db.evento.findMany({ where: { ...where, criadoEm: periodo }, distinct: ["negocioId"], select: { negocioId: true } })).length;
     const [encontrados, previas, contatados, responderam, fechados] = await Promise.all([
       db.negocio.count({ where: { criadoEm: periodo } }),
-      distintos({ tipo: "PREVIA_GERADA" }),
+      distintos({ tipo: "DEMONSTRACAO" }),
       distintos({ tipo: "MENSAGEM_ENVIADA" }),
       distintos({ tipo: "RESPOSTA_RECEBIDA", automatica: false }),
       db.negocio.aggregate({ where: { etapa: "FECHADO", etapaEm: periodo }, _sum: { valorFechado: true }, _count: { _all: true } }),

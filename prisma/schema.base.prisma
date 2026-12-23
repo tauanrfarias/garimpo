@@ -155,6 +155,8 @@ model Previa {
   /// Endereço da prévia no Cloudflare Pages (quando publicada lá).
   linkPublico String?
   publicadaEm DateTime?
+  deploys DeployPrevia[]
+  aprovadoHash String?
   eventos   EventoPrevia[]
 
   @@index([negocioId])
@@ -368,6 +370,8 @@ model Achado {
   /// Ligado quando vira negócio da esteira.
   negocioId   String?
   buscas      BuscaAchado[]
+  qualificacoes Qualificacao[]
+  pesquisas ItemPesquisa[]
 
   @@index([placeId])
   @@index([telefone])
@@ -385,4 +389,107 @@ model BuscaAchado {
 
   @@id([buscaId, achadoId])
   @@index([achadoId])
+}
+
+model Campanha {
+  id String @id
+  cidade String
+  execucoes Execucao[]
+}
+
+model Execucao {
+  id String @id @default(cuid())
+  campanhaId String
+  campanha Campanha @relation(fields: [campanhaId], references: [id])
+  inicio DateTime @default(now())
+  fim DateTime?
+  status String
+  parametros String
+  resumo String?
+  erro String?
+  tentativas Int @default(1)
+  custoCentavos Int @default(0)
+  resultados Qualificacao[]
+  filasBase FilaPesquisa[] @relation("BasePesquisa")
+  filaOrigem FilaPesquisa? @relation("ResultadoPesquisa")
+  @@index([campanhaId, inicio])
+}
+
+/// Retrato imutável da decisão para esse achado nessa execução.
+model Qualificacao {
+  execucaoId String
+  achadoId String
+  execucao Execucao @relation(fields: [execucaoId], references: [id])
+  achado Achado @relation(fields: [achadoId], references: [id])
+  segmento String
+  pontos Int
+  decisao String
+  posicao Int
+  ficha String
+  @@id([execucaoId, achadoId])
+  @@unique([execucaoId, posicao])
+  @@index([execucaoId, decisao, pontos])
+  @@index([achadoId])
+}
+
+model FilaPesquisa {
+  id String @id @default(cuid())
+  baseId String
+  base Execucao @relation("BasePesquisa", fields: [baseId], references: [id])
+  execucaoId String? @unique
+  execucao Execucao? @relation("ResultadoPesquisa", fields: [execucaoId], references: [id])
+  /// ID da campanha enquanto houver trabalho, inclusive pausado. Liberado na conclusão.
+  reserva String? @unique
+  status String @default("ATIVA")
+  inicio DateTime @default(now())
+  fim DateTime?
+  itens ItemPesquisa[]
+  @@index([baseId])
+  @@index([inicio])
+}
+
+model ItemPesquisa {
+  filaId String
+  fila FilaPesquisa @relation(fields: [filaId], references: [id])
+  achadoId String
+  achado Achado @relation(fields: [achadoId], references: [id])
+  ordem Int
+  status String @default("PENDENTE")
+  token String? @unique
+  validade DateTime?
+  tentativas Int @default(0)
+  inicio DateTime?
+  fim DateTime?
+  erro String?
+  resultado String?
+  cacheKey String?
+  @@id([filaId,achadoId])
+  @@index([filaId,status,ordem])
+  @@index([achadoId,fim])
+  @@index([cacheKey,fim])
+}
+
+model DeployPrevia {
+ id String @id @default(cuid())
+ previaId String
+ previa Previa @relation(fields: [previaId], references: [id], onDelete: Cascade)
+ versao Int
+ projeto String
+ deploymentId String? @unique
+ url String?
+ status String
+ simulado Boolean
+ criadoEm DateTime @default(now())
+ publicadoEm DateTime?
+ validadoEm DateTime?
+ expiraEm DateTime
+ @@unique([previaId, versao])
+}
+model SessaoComercial {
+ id String @id
+ memoria String @default("{}")
+ historico String @default("[]")
+ etapa String @default("DISCOVERED")
+ revisao Int @default(0)
+ atualizadoEm DateTime @updatedAt
 }

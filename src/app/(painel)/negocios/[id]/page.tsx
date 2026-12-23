@@ -1,9 +1,12 @@
+import { cruzar } from "@/lib/campanha-local";
+import { promptLanding } from "@/lib/demonstracao";
+import { Demo } from "@/components/demo";
 import { CampoCidade } from "@/components/campo-cidade";
 import { AtSign, Cloud, ExternalLink, Globe, MapPin, Phone, Star } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { anotar, apagarNegocio, criarPrevia, editarNegocio, mudarEtapa, novaCobranca, publicarPreviaNoPages, statusPrevia } from "@/acoes/operacao";
+import { vincularDemo, anotar, apagarNegocio, criarPrevia, editarNegocio, mudarEtapa, novaCobranca, publicarPreviaNoPages, statusPrevia } from "@/acoes/operacao";
 import { Confirmar, Copiar, Enviar, Form } from "@/components/cliente";
 import { Expansivel, Gaveta } from "@/components/gaveta";
 import { CamposPrevia } from "@/components/gerar-previa";
@@ -35,6 +38,8 @@ export default async function Negocio({ params }: { params: Promise<{ id: string
   const listaModelos = modelos.map((m) => ({ id: m.id, nome: m.nome, extras: marcacoes(m.html).filter((v) => !padrao.has(v)) }));
   const mensagens = n.eventos.filter((e) => e.tipo === "MENSAGEM_ENVIADA" || e.tipo === "RESPOSTA_RECEBIDA");
   const ultimas = mensagens.slice(0, 3).reverse();
+  const estimativa=cruzar()(n);
+  const prompt=promptLanding(n);
   const etapaIdx = ordemEtapa(n.etapa);
 
   return (
@@ -75,11 +80,7 @@ export default async function Negocio({ params }: { params: Promise<{ id: string
             <Link href={`/conversas?n=${n.id}`} className="btn btn-acao">
               <Icone nome="conversas" /> Conversar
             </Link>
-            <Gaveta rotulo="Gerar prévia" icone="previas" botao="btn btn-linha" titulo="Gerar prévia" descricao="Os dados do negócio entram sozinhos. Campos próprios do modelo aparecem abaixo.">
-              <Form acao={criarPrevia.bind(null, n.id)} fecharAoSalvar>
-                <CamposPrevia modelos={listaModelos} />
-              </Form>
-            </Gaveta>
+            <Copiar texto={prompt} rotulo="Copiar prompt" className="btn btn-acao"/>
             <Gaveta rotulo="Cobrar" icone="cobrar" botao="btn btn-linha" titulo={`Cobrar ${n.nome}`} descricao={checkout ? "O link sai pelo checkout ligado." : "Ligue um checkout em Conexões antes."}>
               <Form acao={novaCobranca} fecharAoSalvar className="flex flex-col gap-4">
                 <input type="hidden" name="negocioId" value={n.id} />
@@ -89,7 +90,7 @@ export default async function Negocio({ params }: { params: Promise<{ id: string
                 </Campo>
                 <div className="grid grid-cols-2 gap-3">
                   <Campo rotulo="Valor (R$)">
-                    <input name="valor" className="campo num" inputMode="decimal" placeholder="497,00" required />
+                    <input name="valor" className="campo num" inputMode="decimal" placeholder="Valor acordado" required />
                   </Campo>
                   <Campo rotulo="Vale por (dias)">
                     <input name="validade" type="number" min={1} max={90} defaultValue={7} className="campo num" />
@@ -173,9 +174,24 @@ export default async function Negocio({ params }: { params: Promise<{ id: string
             </div>
           </section>
 
-          {/* prévias */}
+          <section className="caixa p-5 space-y-3">
+            <h2 className="text-lg">Demonstração personalizada</h2>
+            <p>Copie o prompt, crie a página e revise no celular e no computador. Links locais são só para conferência.</p>
+            <details><summary>Ver prompt completo</summary><textarea aria-label="Prompt completo" readOnly rows={10} className="campo" value={prompt}/></details>
+            <Demo texto={n.eventos.find(e=>e.tipo==="DEMONSTRACAO")?.texto}/>
+            <Form acao={vincularDemo.bind(null,n.id)} className="space-y-3">
+              <input aria-label="URL da demonstração" name="url" className="campo" type="url" placeholder="https://…" maxLength={2048} required/>
+              <label className="block"><input type="checkbox" required name="revisada"/> Revisei o conteúdo e o link</label>
+              <Enviar>Vincular demonstração</Enviar>
+            </Form>
+          </section>
+
           <section>
-            <h2 className="mb-3 text-[17px]">Prévias</h2>
+            <h2 className="mb-3 text-[17px]">Histórico de modelos</h2><Gaveta rotulo="Gerar por modelo" icone="previas" botao="btn btn-linha" titulo="Gerar por modelo" descricao="Os dados do negócio entram sozinhos. Campos próprios do modelo aparecem abaixo.">
+              <Form acao={criarPrevia.bind(null, n.id)} fecharAoSalvar>
+                <CamposPrevia modelos={listaModelos} />
+              </Form>
+            </Gaveta>
             {n.previas.length ? (
               <ul className="escalonado grid gap-4 sm:grid-cols-2">
                 {n.previas.map((p) => {
@@ -229,7 +245,7 @@ export default async function Negocio({ params }: { params: Promise<{ id: string
                 })}
               </ul>
             ) : (
-              <p className="caixa px-5 py-6 text-[14px] text-tinta-3">Nenhuma prévia. Use “Gerar prévia” lá em cima.</p>
+              <p className="caixa px-5 py-6 text-[14px] text-tinta-3">Nenhum modelo gerado.</p>
             )}
           </section>
 
@@ -287,7 +303,7 @@ export default async function Negocio({ params }: { params: Promise<{ id: string
                     {n.site.replace(/^https?:\/\//, "")}
                   </a>
                 ) : (
-                  <span className="font-semibold text-ok">Sem site: oportunidade</span>
+                  <span className="font-semibold text-ok">Sem página detectada</span>
                 )}
               </li>
               {n.instagram && (
@@ -297,6 +313,10 @@ export default async function Negocio({ params }: { params: Promise<{ id: string
                 </li>
               )}
             </ul>
+            {estimativa && <section className="my-4 rounded-xl bg-rebaixo p-3 text-sm">
+              <h3>Uso interno · {estimativa.plano}</h3><p>{estimativa.motivo}</p>
+              {estimativa.valores ? Object.entries(estimativa.valores).map(([k,v])=><p key={k}>{k.replace(/([A-Z])/g," $1").toLowerCase()} · {v===null?"pendente":brl(v)}</p>) : estimativa.plano!=="Orçamento separado" && "Tabela pendente"}
+            </section>}
             {n.observacoes && <p className="mt-4 rounded-xl bg-rebaixo/60 px-3.5 py-3 text-[14px] text-tinta-2">{n.observacoes}</p>}
           </section>
 

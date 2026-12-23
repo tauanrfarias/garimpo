@@ -1,0 +1,411 @@
+---
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/barlow-condensed/latin-800.css";
+import "@fontsource-variable/manrope/index.css";
+import "../site.css";
+import Brand from "../Brand.astro";
+import Whats from "../Whats.astro";
+import Up from "@lucide/astro/icons/arrow-up-right";
+import Down from "@lucide/astro/icons/arrow-down";
+import Pin from "@lucide/astro/icons/map-pin";
+import Left from "@lucide/astro/icons/arrow-left";
+import Right from "@lucide/astro/icons/arrow-right";
+import Menu from "@lucide/astro/icons/menu";
+import Gear from "@lucide/astro/icons/settings";
+import Chip from "@lucide/astro/icons/cpu";
+import Tool from "@lucide/astro/icons/wrench";
+import Gauge from "@lucide/astro/icons/gauge";
+const wa = (msg = "Gostaria de solicitar uma avaliação para o meu carro.") =>
+  "https://wa.me/5519992795443?text=" + encodeURIComponent("Olá, NIP! " + msg);
+const ig = "https://www.instagram.com/bruno.nip/";
+const maps =
+  "https://www.google.com/maps/search/?api=1&query=NIP%20New%20Imports%20performance%20Cambio%20Automatico%20e%20Mecanica%20premium%2C%20motores%20tsi%20e%20tdi&query_place_id=ChIJOe6gcSi5yJQR1as1ojiMAcU";
+const jobs = [
+  {
+    icon: Gear,
+    title: "Câmbio automático",
+    desc: "Reparo de transmissões automáticas e automatizadas. Se há trancos, conte em qual troca de marcha você sente o impacto.",
+    image: 0,
+    alt: "Engrenagens da transmissão",
+  },
+  {
+    icon: Chip,
+    title: "Mecatrônica DSG",
+    desc: "Reparo do conjunto que controla as trocas de marcha, incluindo a placa eletrônica do DSG DQ200. Se apareceu um aviso no painel, anote o texto.",
+    image: 2,
+    alt: "Teste de bancada em um corpo de válvulas",
+  },
+  {
+    icon: Gauge,
+    title: "Motores TSI e TDI",
+    desc: "Manutenção preventiva e corretiva em motores TSI e TDI. Informe a motorização e se a falha acontece na partida ou durante a aceleração.",
+    image: 1,
+    alt: "Motor com bobinas vermelhas",
+  },
+  {
+    icon: Tool,
+    title: "Mecânica premium",
+    desc: "Revisão e manutenção de modelos como Golf GTI, Audi A3 e Tiguan. Para planejar a próxima revisão, tenha em mãos a quilometragem e o histórico de serviços.",
+    image: 3,
+    alt: "Seletor de marchas em couro",
+  },
+];
+const faq = [
+  [
+    "Preciso saber o código do câmbio?",
+    "Você pode começar pelo modelo, ano e versão do carro. Se tiver o código no histórico de manutenção, inclua também.",
+  ],
+  [
+    "Quanto custa o reparo?",
+    "O mesmo sintoma pode ter causas diferentes. Pergunte sobre o valor da avaliação e peça um orçamento com peças e mão de obra antes de autorizar o serviço.",
+  ],
+  [
+    "Quanto tempo o carro fica na oficina?",
+    "O prazo depende do reparo e das peças necessárias. Confirme a previsão de entrega com a NIP depois da avaliação.",
+  ],
+  [
+    "Posso levar o carro hoje?",
+    "Consulte o horário e a disponibilidade da equipe pelo WhatsApp antes de sair para a oficina.",
+  ],
+];
+const site = import.meta.env.SITE;
+const title = "NIP New Imports Performance | Câmbio automático em Campinas";
+const description =
+  "Oficina no Jardim do Lago, Campinas, SP. Reparo de câmbio automático, mecatrônica DSG e manutenção de motores TSI e TDI. Fale com a NIP pelo WhatsApp.";
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "AutoRepair",
+  name: "NIP New Imports Performance",
+  telephone: "+5519992795443",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Av. Adão Focesi, 216 - Jardim do Lago",
+    addressLocality: "Campinas",
+    addressRegion: "SP",
+    postalCode: "13050-000",
+    addressCountry: "BR",
+  },
+  areaServed: "Campinas, SP",
+  sameAs: [ig],
+  hasMap: maps,
+  description,
+  url: site,
+};
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={site ? "index,follow" : "noindex,nofollow"} />
+    {site && <link rel="canonical" href={site} />}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(schema)}
+    ></script>
+  </head>
+  <body id="inicio">
+    <header>
+      <div class="wrap flex items-center justify-between">
+        <Brand />
+        <button
+          id="menu"
+          aria-expanded="false"
+          aria-label="Menu"
+          aria-controls="nav"
+        >
+          <Menu />
+        </button>
+        <nav id="nav">
+          {[
+            ["inicio", "Início"],
+            ["servicos", "Serviços"],
+            ["oficina", "A oficina"],
+            ["duvidas", "Dúvidas"],
+            ["contato", "Contato"],
+          ].map(([id, label]) => (
+            <a href={"#" + id}>{label}</a>
+          ))}
+        </nav>
+        <a class="btn small" href={wa()}>
+          <Whats />
+          WhatsApp
+        </a>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="scene">
+          <img
+            src="/nip1600.webp"
+            srcset="/nip900.webp 900w, /nip1600.webp 1600w, /nip2200.webp 1921w"
+            sizes="(max-width:700px) 165vw, 100vw"
+            alt="Porsche vermelho em uma oficina, cena ilustrativa"
+            fetchpriority="high"
+          />
+        </div>
+        <div class="wrap">
+          <div class="kicker">
+            <Pin size={16} />
+            Campinas, SP
+          </div>
+          <h1>
+            Câmbio
+            <br />
+            <em>automático</em>
+          </h1>
+          <p>
+            Mecânica premium, reparo de mecatrônica DSG e manutenção de motores
+            TSI e TDI em Campinas.
+          </p>
+          <div class="actions">
+            <a class="btn" href={wa()}>
+              <Whats />
+              Falar no WhatsApp
+            </a>
+            <a href="#servicos">
+              Ver serviços <Down />
+            </a>
+          </div>
+        </div>
+      </section>
+      <section id="servicos">
+        <div class="rail">
+          <div class="wrap">
+            {jobs.map(({ icon: Icon, title }, i) => (
+              <a href={"#area" + i}>
+                <Icon />
+                {title}
+              </a>
+            ))}
+          </div>
+        </div>
+        <div class="wrap blocky">
+          <div class="kicker">Serviços</div>
+          <h2>Especialidades da NIP</h2>
+          <div class="gallery" aria-label="Especialidades">
+            {jobs.map(({ title, desc, image, alt }, i) => (
+              <article id={"area" + i}>
+                <img
+                  loading="lazy"
+                  src={"/d" + image + ".webp"}
+                  alt={alt + " • imagem ilustrativa"}
+                  width="756"
+                  height="500"
+                />
+                <div>
+                  <small>0{i + 1} / 04</small>
+                  <h3>{title}</h3>
+                  <p>{desc}</p>
+                  <a
+                    href={wa(
+                      "Quero saber mais sobre o serviço de " + title + ".",
+                    )}
+                  >
+                    Consultar serviço <Up />
+                  </a>
+                </div>
+              </article>
+            ))}
+            <div class="controls">
+              <button aria-label="Serviço anterior">
+                <Left />
+              </button>
+              <button aria-label="Próximo serviço">
+                <Right />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="relato" class="light">
+        <div class="wrap pair blocky">
+          <div>
+            <div class="kicker">Antes da avaliação</div>
+            <h2>
+              O que mudou
+              <br />
+              no seu carro?
+            </h2>
+            <p>
+              Conte o que percebeu e quando acontece. Complete o relato no
+              WhatsApp com o modelo e o ano do carro.
+            </p>
+          </div>
+          <div>
+            <fieldset>
+              <legend>O que você percebeu?</legend>
+              {[
+                "Tranco",
+                "Demora no engate",
+                "Ruído",
+                "Perda de potência",
+                "Aviso no painel",
+              ].map((v) => (
+                <label>
+                  <input type="radio" name="sinal" value={v} />
+                  {v}
+                </label>
+              ))}
+            </fieldset>
+            <fieldset>
+              <legend>Em que momento?</legend>
+              {[
+                "Na partida",
+                "Ao engatar a ré",
+                "Ao acelerar",
+                "Na troca de marcha",
+              ].map((v) => (
+                <label>
+                  <input type="radio" name="momento" value={v} />
+                  {v}
+                </label>
+              ))}
+            </fieldset>
+            <a class="btn" href={wa()}>
+              <Whats />
+              Revisar no WhatsApp
+            </a>
+          </div>
+        </div>
+      </section>
+      <section id="oficina">
+        <div class="wrap pair blocky">
+          <div>
+            <div class="kicker">A oficina</div>
+            <h2>
+              New Imports
+              <br />
+              Performance
+            </h2>
+            <p>
+              No Jardim do Lago, em Campinas, a NIP trabalha com câmbios
+              automáticos e automatizados. Na bancada, a equipe também repara a
+              mecatrônica que comanda os engates do DSG.
+            </p>
+            <a href={ig}>
+              Ver a oficina no Instagram <Up />
+            </a>
+          </div>
+          <img
+            loading="lazy"
+            width="756"
+            height="500"
+            src="/d2.webp"
+            alt="Detalhe ilustrativo de um teste de mecatrônica"
+          />
+        </div>
+      </section>
+      <section class="wrap pair blocky ruled" id="cambios">
+        <div>
+          <div class="kicker">Transmissões</div>
+          <h2>Qual é o seu câmbio?</h2>
+          <p>
+            O câmbio pode variar conforme o ano e a versão. Se você reconhecer o
+            sistema, consulte a NIP sobre ele.
+          </p>
+        </div>
+        <div>
+          {[
+            "DSG DQ200",
+            "DSG DQ250",
+            "DSG DQ500",
+            "PowerShift",
+            "I-Motion",
+            "Dualogic",
+          ].map((v) => (
+            <a
+              class="row"
+              href={wa(
+                "Meu carro tem câmbio " + v + ". Como funciona a avaliação?",
+              )}
+            >
+              {v}
+              <Up />
+            </a>
+          ))}
+        </div>
+      </section>
+      <section class="review">
+        <div class="wrap blocky">
+          <div class="kicker">Manutenção preventiva</div>
+          <h2>Hora da revisão?</h2>
+          <p>
+            Confira a data e a quilometragem da última revisão no manual ou na
+            ordem de serviço. Informe quais fluidos e filtros já foram trocados
+            para conversar sobre o que precisa ser revisto.
+          </p>
+          <a href={wa("Quero planejar a próxima revisão do meu carro.")}>
+            Consultar revisão <Up />
+          </a>
+        </div>
+      </section>
+      <section id="duvidas" class="light">
+        <div class="wrap blocky pair">
+          <h2>Dúvidas frequentes</h2>
+          <div>
+            {faq.map(([q, a]) => (
+              <details>
+                <summary>{q}</summary>
+                <p>{a}</p>
+                <a href={wa(q)}>
+                  Perguntar à NIP <Up />
+                </a>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section id="contato">
+        <div class="wrap blocky pair">
+          <div>
+            <div class="kicker">Contato</div>
+            <h2>Fale com a NIP</h2>
+            <a class="btn" href={wa()}>
+              <Whats />
+              Falar no WhatsApp
+            </a>
+            <p>(19) 99279-5443</p>
+          </div>
+          <div>
+            <h3>Jardim do Lago</h3>
+            <a href={maps}>
+              Av. Adão Focesi, 216
+              <br />
+              Campinas, SP · 13050-000 <Up />
+            </a>
+            <br />
+            <a href={maps}>
+              <Pin />
+              Abrir no Google Maps <Up />
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap flex flex-wrap items-center">
+        <Brand />
+        <a href={wa()}>
+          WhatsApp <Up />
+        </a>
+        <a href={ig}>
+          Instagram <Up />
+        </a>
+        <a href={maps}>
+          Google Maps <Up />
+        </a>
+        <small>Imagens ilustrativas</small>
+      </div>
+    </footer>
+    <script>
+      import "../interacao";
+    </script>
+  </body>
+</html>

@@ -1,5 +1,9 @@
 # Garimpo em Campinas
 
+**Sprint 1** · [Operar a campanha local](docs/campinas.md) · [Arquitetura dos agentes](docs/multi-agent-architecture.md)
+
+Para reprocessar a base existente, use `npm run campinas` na raiz após preparar o banco. A rotina de coleta abaixo é independente e não é necessária para essa etapa.
+
 Projeto baseado no [Garimpo de Matheus Mongarde](https://github.com/matheusmongarde/garimpo), sob licença MIT. A rotina local de pesquisa está em [campinas.mjs](servicos/rastro/campinas.mjs). Ela consulta dez segmentos no Google Maps pelo Rastro e guarda os resultados em `triagem-campinas/`. Fichas comerciais e demonstrações personalizadas ficam fora do repositório.
 
 <p align="center"><a href="#bugs-e-prs"><img src="https://img.shields.io/badge/%F0%9F%90%9E%20Bugs%20e%20PRs-leia%20antes%20de%20abrir-ef4444?style=for-the-badge" alt="Bugs e PRs: leia antes de abrir"></a></p>

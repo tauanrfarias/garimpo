@@ -1,0 +1,21 @@
+---
+import { Image } from 'astro:assets'
+import vestiario from './vestiario.png'
+import Snow from '@lucide/astro/icons/snowflake'
+import Water from '@lucide/astro/icons/droplets'
+import Shower from '@lucide/astro/icons/shower-head'
+import Lock from '@lucide/astro/icons/lock-keyhole'
+
+const amenities = [[Snow,'Ar-condicionado'],[Water,'Bebedouro'],[Lock,'Armários'],[Shower,'Vestiário com chuveiro']] as const
+---
+<section class="routine">
+  <figure class="photo">
+    <Image src={vestiario} widths={[520,880,1200,1536]} format="webp" sizes="100vw" loading="lazy" alt="Bolsa de treino, garrafa, toalha e tênis diante de armários, cena ilustrativa"/>
+    <figcaption>Imagem ilustrativa</figcaption>
+  </figure>
+  <div class="wrap block-section amenities reveal">
+    <div><div class="eyebrow">Comodidades</div><h2>Do treino <br/><em>pro trabalho</em></h2>
+    <p>Traga uma troca de roupa e uma toalha para tomar banho depois do treino. Antes de sair de casa, confirme se precisa de cadeado para o armário.</p></div>
+    <ul>{amenities.map(([Icon,label])=><li><Icon aria-hidden="true"/>{label}</li>)}</ul>
+  </div>
+</section>

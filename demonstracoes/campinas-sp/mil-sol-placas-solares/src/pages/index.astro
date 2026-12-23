@@ -1,0 +1,106 @@
+---
+
+import '../site.css'
+import MapPin from '@lucide/astro/icons/map-pin'
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right'
+import ArrowDown from '@lucide/astro/icons/arrow-down'
+import Sun from '@lucide/astro/icons/sun'
+import Wrench from '@lucide/astro/icons/wrench'
+import Droplets from '@lucide/astro/icons/droplets'
+import Plus from '@lucide/astro/icons/plus'
+import House from '@lucide/astro/icons/house'
+import Store from '@lucide/astro/icons/store'
+import CarFront from '@lucide/astro/icons/car-front'
+import MoveRight from '@lucide/astro/icons/move-right'
+import SunMedium from '@lucide/astro/icons/sun-medium'
+import PlugZap from '@lucide/astro/icons/plug-zap'
+const ig='https://www.instagram.com/milsolplacasolares/'
+const maps='https://www.google.com/maps/search/?api=1&query=Mil%20Sol%20Placas%20Solares&query_place_id=ChIJjXqILQ_fEKwR_cpnV5aOgYo'
+const wa=(q='Gostaria de um orçamento de energia solar em Campinas.')=>'https://wa.me/5519992064114?text='+encodeURIComponent('Olá, Mil Sol! '+q)
+const nav=[['Serviços','servicos'],['Como funciona','como'],['Consumo','instalacao'],['Dúvidas','duvidas'],['Contato','contato']]
+const servicos=[
+ [Sun,'Venda e instalação','Quero instalar placas solares. Quais dados do imóvel e do consumo vocês precisam?','instalacao'],
+ [Wrench,'Manutenção','Percebi uma mudança na geração. Como posso solicitar uma avaliação do sistema?','cuidados'],
+ [Droplets,'Limpeza','Gostaria de um orçamento de limpeza e higienização das placas. Que informações preciso passar?','cuidados']
+] as const
+const faq=[
+ ['Quantas placas vou precisar?','A quantidade depende do consumo em kWh, da potência dos módulos e do espaço que recebe sol. Peça uma estimativa de geração mensal junto com a quantidade de placas.'],
+ ['As placas geram energia em dias nublados?','Sim. Mesmo com nuvens, parte da luz chega às placas. A geração pode ser menor que em um dia de céu aberto.'],
+ ['Quanto custa instalar energia solar?','O tamanho do sistema, os equipamentos e o tipo de cobertura influenciam o preço. Ao comparar propostas, confira se incluem estrutura, instalação e conexão à rede.'],
+ ['De quanto em quanto tempo devo limpar as placas?','Poeira, folhas e chuvas variam de um local para outro. Descreva o entorno do imóvel e quando foi a última limpeza para pedir orientação à Mil Sol.'],
+ ['Posso incluir a recarga do carro elétrico?','Sim. Informe quantos quilômetros costuma rodar e onde pretende carregar. Se a recarga já aparece no histórico da conta, avise para evitar contar esse consumo duas vezes.']
+]
+const title='Placas solares em Campinas, SP | Mil Sol Energia Inteligente'
+const desc='Venda e instalação de placas solares, manutenção e limpeza em Campinas, SP. Fale com a Mil Sol pelo WhatsApp e solicite um orçamento.'
+const schema={'@context':'https://schema.org','@type':'LocalBusiness',name:'Mil Sol Placas Solares',telephone:'+5519992064114',address:{'@type':'PostalAddress',streetAddress:'R. Luiz Dionizio de Souza, 185 - Jardim Myrian Moreira da Costa',postalCode:'13098-426',addressLocality:'Campinas',addressRegion:'SP',addressCountry:'BR'},areaServed:'Campinas, SP',sameAs:[ig],hasMap:maps,description:desc}
+---
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ffbf21'/%3E%3Cpath d='M9 15h22l-6 13H3z' fill='%23072752'/%3E%3C/svg%3E"/>
+<title>{title}</title><meta name="robots" content="noindex,nofollow"/><meta name="description" content={desc}/>
+<meta property="og:title" content={title}/><meta property="og:description" content={desc}/><meta property="og:locale" content="pt_BR"/>
+<script type="application/ld+json" set:html={JSON.stringify(schema)}></script>
+</head><body id="topo">
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+<defs><linearGradient id="calor" x2=".7" y2="-0.1"><stop stop-color="#f24b29"/><stop offset="1" stop-color="#ffc022"/></linearGradient>
+<symbol id="marca" viewBox="0 0 64 64"><path d="M19 53a22 22 0 1 1 35-16" fill="none" stroke="url(#calor)" stroke-width="5"/>
+{Array.from({length:8},(_,i)=><path d="M30 11 32 0 34 11" transform={'rotate('+(i*31-129)+' 32 34)'} fill={i<3?'#f77725':'#ffb317'}/>)}
+<g transform="translate(32 41) skewX(-34)" fill="currentColor">{[0,1,2].map(i=><path d={'M'+(i*10)+' 0h9v7h-9z M'+(i*10)+' 8h9v7h-9z'}/>)}</g></symbol>
+<symbol id="whats" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a11 11 0 1 1-5.3 20.65L1 23l1.48-5.45A11 11 0 0 1 12 1Zm0 2a9 9 0 0 0-7.4 14.1l-.86 3.17 3.2-.8A9 9 0 1 0 12 3Z"/><path fill="currentColor" d="M8 6.6q.8-.4 1.3.6l1 2.1c.2.5-.4 1.1-1 1.8q1.3 2.4 3.9 3.5l1.2-1.4q.3-.35.9 0l2.2 1q.7.3.3 1.4c-1.5 4.8-11.9-1.9-11.3-6.8Q6.6 7.3 8 6.6"/></symbol></defs></svg>
+<a class="skip" href="#principal">Pular para o conteúdo</a>
+<header><div class="wrap flex items-center justify-between">
+<a class="logo" href="#topo"><svg aria-hidden="true"><use href="#marca"/></svg><span>MIL SOL<small>ENERGIA INTELIGENTE</small></span></a>
+<nav aria-label="Principal">{nav.map(([n,id])=><a class="linha" href={'#'+id}>{n}</a>)}</nav>
+<a class="btn mini" href={wa()}><svg aria-hidden="true"><use href="#whats"/></svg>Fale conosco</a>
+<details class="menu"><summary aria-label="Menu"><span></span></summary><nav aria-label="Celular">{nav.map(([n,id])=><a href={'#'+id}>{n}</a>)}</nav></details>
+</div></header>
+<main id="principal">
+<section class="hero">
+<img class="scene" src="/casa1880.webp" srcset="/casa800.webp 800w, /casa1280.webp 1280w, /casa1880.webp 1880w" sizes="100vw" alt="Cena ilustrativa de uma casa com painéis solares no telhado" fetchpriority="high"/>
+<div class="wrap">
+<div class="intro">
+<div class="tag"><SunMedium/> Energia fotovoltaica</div>
+<h1>Energia solar<br/><em>em Campinas</em></h1>
+<p>Venda, instalação, manutenção e limpeza de placas solares para sua casa ou empresa.</p>
+<a class="btn" href={wa()}><svg aria-hidden="true"><use href="#whats"/></svg>Pedir orçamento pelo WhatsApp</a>
+</div>
+<div class="base flex justify-between items-center"><a href="#servicos" class="linha"><ArrowDown size={18}/> Explore os serviços</a><small>Imagem ilustrativa</small></div>
+</div></section>
+<section id="servicos" class="wrap pad">
+<h2 class="sr-only">Serviços da Mil Sol</h2>
+<div class="three">
+{servicos.map(([Icon,name,q],i)=><article id={"servico"+i}><Icon size={38} stroke-width={1.6}/><h3>{name}</h3><p>{['Vai começar a gerar energia? Use o consumo da sua conta para conversar sobre o tamanho do sistema.','A geração caiu ou o inversor mostra um alerta? Conte à equipe o que mudou e desde quando.','Notou poeira ou resíduos sobre os módulos? Consulte a equipe sobre a higienização das placas.'][i]}</p><a class="linha" href={wa(q)}>{['Orçar instalação','Solicitar manutenção','Orçar limpeza'][i]}<ArrowUpRight/></a></article>)}
+</div></section>
+<section id="como" class="night"><div class="wrap pad">
+<div class="tag"><SunMedium/>Como funciona</div><h2>Do sol à tomada</h2>
+<div class="flow">{([[Sun,'Luz solar','As células das placas transformam luz em corrente contínua.'],[PlugZap,'Inversor','O inversor converte essa corrente em corrente alternada.'],[House,'Seu imóvel','A energia gerada alimenta os aparelhos em uso durante o dia.']] as const).map(([Icon,t,p],i)=><div><div class="rail"><Icon size={36}/>{i!==2&&<MoveRight/>}</div><h3>{t}</h3><p>{p}</p></div>)}</div>
+</div></section>
+<section id="instalacao" class="wrap pad split">
+<div><div class="tag"><SunMedium/>Antes de instalar</div><h2>Como é o seu<br/>consumo?</h2><p>Procure o histórico em kWh na conta de luz. Compare meses diferentes e pense no que pode mudar no próximo ano.</p><div id="media" hidden>
+<h3>Média de três meses</h3>
+<div class="campos">{['1º mês','2º mês','3º mês'].map(t=><label>{t}<input inputmode="decimal" maxlength="9" placeholder="kWh" autocomplete="off"/></label>)}</div>
+<output aria-live="polite">Digite o consumo em kWh de cada mês.</output>
+</div>
+<a id="calcular" href={wa(servicos[0][2])} class="linha">Consultar sobre instalação <ArrowUpRight/></a></div>
+<div>{([[House,'Em casa','O ar-condicionado pesa mais no verão? Veja quanto o consumo aumentou nos meses de calor.'],[Store,'Na empresa','Se a loja usa refrigeração o dia inteiro, informe o horário de funcionamento e o que fica ligado à noite.'],[CarFront,'Na garagem','Vai comprar um carro elétrico? Inclua a futura recarga na conversa sobre o projeto.']] as const).map(([Icon,t,p])=><div class="row"><Icon/><div><h3>{t}</h3><p>{p}</p></div></div>)}</div>
+</section>
+<section id="cuidados"><div class="wrap split pad">
+<figure><img loading="lazy" src="/limpeza1024.webp" srcset="/limpeza560.webp 560w, /limpeza800.webp 800w, /limpeza1024.webp 1024w" sizes="(max-width:760px) 89vw, 40vw" decoding="async" width="1024" height="1024" alt="Escova de limpeza sobre um módulo fotovoltaico molhado"/><figcaption>Imagem ilustrativa</figcaption></figure>
+<div><div class="tag"><SunMedium/>Manutenção e limpeza</div><h2>A geração caiu.<br/>E agora?</h2><p>Um dia nublado pode explicar uma queda pontual. Compare períodos de sol parecidos no histórico de geração.</p><h3 class="mt-7">O que você notou?</h3>
+{[
+['Alerta no inversor','Anote o código exibido e quando apareceu. Conte se a geração parou ou apenas diminuiu.','Vi um alerta no inversor. Como solicito uma avaliação?'],
+['Sujeira nas placas','Informe se há acúmulo de folhas ou poeira e quando foi a última limpeza.',servicos[2][2]],
+['Produção menor, sem alerta','Separe os valores em kWh de dois períodos com duração e condições de sol semelhantes.',servicos[1][2]]
+].map(([t,p,q])=><details name="sinal"><summary>{t}<Plus/></summary><p>{p}</p><a class="linha" href={wa(q)}>Falar sobre {t.toLowerCase()} <ArrowUpRight/></a></details>)}</div>
+</div></section>
+<section class="wrap pad split" id="orcamento"><div><div class="tag"><SunMedium/>Orçamento</div><h2>O que ter em mãos</h2><p>Para começar, basta descrever o imóvel e o que você pretende fazer. Você pode informar o consumo sem enviar a fatura inteira.</p></div>
+<ol>{['Bairro e cidade do imóvel','Consumo mensal em kWh','Tipo de telhado e áreas de sombra'].map((t,i)=><li><b>0{i+1}</b>{t}</li>)}</ol></section>
+<section id="duvidas" class="wrap pad split"><div><div class="tag"><SunMedium/>Dúvidas frequentes</div><h2>Antes de decidir</h2></div><div>
+{faq.map(([q,a])=><details><summary>{q}<Plus/></summary><p>{a}</p><a class="linha" href={wa(q)}>Perguntar à Mil Sol <ArrowUpRight/></a></details>)}
+</div></section>
+<section class="night" id="contato"><div class="wrap pad split"><div><div class="tag"><SunMedium/>Fale com a Mil Sol</div><h2>Vamos falar sobre<br/>o seu imóvel?</h2><a class="btn" href={wa()}><svg aria-hidden="true"><use href="#whats"/></svg>Falar pelo WhatsApp</a></div>
+<div class="address"><h3 class="flex gap-2"><MapPin/>Campinas, SP</h3><p><a href={maps} id="endereco">R. Luiz Dionizio de Souza, 185<br/>Jardim Myrian Moreira da Costa<br/>Campinas – SP, 13098-426</a></p><a class="linha" href={maps}>Ver no Google Maps <ArrowUpRight/></a><button hidden id="copiar" aria-live="polite">Copiar endereço</button><p><a href="tel:+5519992064114">(19) 99206-4114</a></p></div>
+</div></section></main>
+<footer class="night"><div class="wrap flex items-center justify-between flex-wrap"><strong>Mil Sol Placas Solares</strong><div class="flex flex-wrap">{[['WhatsApp',wa()],['Instagram',ig],['Google Maps',maps]].map(([l,url])=><a class="linha" href={url}>{l}<ArrowUpRight size={16}/></a>)}</div></div></footer>
+<script>import '../interacao'</script></body></html>

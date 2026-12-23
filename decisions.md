@@ -29,3 +29,11 @@
 | 2026-12-03 | topo à prova de cache | grade e tamanhos do topo em style inline: não somem se o CSS do dev chegar velho |
 | 2026-12-03 | cafezinho | cartão na página Obrigado: xícara com vapor (CSS puro) e link para deidegraca.com.br |
 | 2026-12-03 | busca → oportunidades | o Rastro mostra novos x já conhecidos e linka /oportunidades?busca=<id> já filtrado; Oportunidades se atualiza ao voltar para a aba |
+| 2026-12-21 | campanhas | Reusar Achado e guardar uma Qualificacao imutável por execução e empresa. A importação local não cria Negocio nem ativa contatos. |
+| 2026-12-21 | qualificação | Campinas apenas. Meta de 20 após filtros, corte 75, seis componentes determinísticos. Link vazio permanece desconhecido. Confiança mede completude. |
+| 2026-12-21 | oferta local | R$ 499,90 de implantação e R$ 59,90 mensais com duas alterações. Extras negociados separadamente. Valores em centavos. |
+| 2026-12-21 | agentes | Orquestração determinística, contexto mínimo e contratos Zod. Permissões e orçamento de IA da campanha zerados na Sprint 1. Ver [arquitetura](docs/multi-agent-architecture.md). |
+| 2026-12-21 | enriquecimento | Uma fila por campanha, duas tentativas, reserva de 60 segundos por item e conclusão transacional. Histórico separado da ficha original. Painel e CLI compartilham o orquestrador. |
+| 2026-12-21 | evidências | Complementar lacunas com revisão explícita, URL HTTP(S), data e confiança mínima de 80. Manter versões divergentes para revisão. Link quebrado descreve só o endereço testado. |
+| 2026-12-21 | publicação comercial | Cloudflare Pages por padrão após build, revisão visual e funcional, aprovação do pacote e proteção por Access. Validar a versão antes de divulgar. Desenvolvimento local e simulação preservados. |
+| 2026-12-21 | negociação | Antonio Tauan, implantação de 49990 até 40000 centavos por contraproposta, mensalidade fixa de 5990. Aceite não confirma pagamento. Nunca inferir autorização de número encontrado. |

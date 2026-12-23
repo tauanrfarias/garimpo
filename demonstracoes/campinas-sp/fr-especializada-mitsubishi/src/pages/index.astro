@@ -1,0 +1,405 @@
+---
+import "@fontsource/barlow-condensed/latin-800.css";
+import "@fontsource-variable/manrope/index.css";
+import "../site.css";
+import { Image } from "astro:assets";
+import car from "../triton.png";
+import motor from "../motor.png";
+import Out from "@lucide/astro/icons/arrow-up-right";
+import Down from "@lucide/astro/icons/arrow-down";
+import Pin from "@lucide/astro/icons/map-pin";
+import Clock from "@lucide/astro/icons/clock";
+import Plus from "@lucide/astro/icons/plus";
+import Menu from "@lucide/astro/icons/menu";
+import Copy from "@lucide/astro/icons/copy";
+const maps =
+  "https://www.google.com/maps/search/?api=1&query=F%26R%20Mitsubishi%20Campinas&query_place_id=ChIJ-x4LK3zPyJQRfanWiTEF_wA";
+const ig = "https://www.instagram.com/froficina/";
+const wa = (msg = "gostaria de falar sobre meu Mitsubishi.") =>
+  "https://api.whatsapp.com/send?phone=5519992446390&text=" +
+  encodeURIComponent("Olá, F&R! " + msg);
+const services = [
+  [
+    "Revisão preventiva",
+    "Conte quantos quilômetros o carro já rodou e quando foi a última revisão. Se vai viajar, inclua a data de saída.",
+  ],
+  [
+    "Diagnóstico mecânico",
+    "Descreva o que mudou. Um ruído aparece na partida ou durante o trajeto? Diga desde quando você percebe isso.",
+  ],
+  [
+    "Óleo e filtros",
+    "Informe a motorização e a quilometragem da última troca. Se tiver a nota, confira quais filtros foram substituídos.",
+  ],
+  [
+    "Correias",
+    "Confira no histórico se a última troca foi da correia dentada ou da correia de acessórios. Na dúvida, peça uma avaliação.",
+  ],
+];
+const faq = [
+  [
+    "Vocês atendem a minha versão?",
+    "A F&R é especializada em Mitsubishi. Informe modelo, ano e motor para confirmar o atendimento da sua versão.",
+  ],
+  [
+    "Como pedir um orçamento?",
+    "Indique o serviço ou descreva o sintoma. Pergunte se é preciso levar o veículo para avaliação e se há custo de diagnóstico.",
+  ],
+  [
+    "Posso levar o carro antes de viajar?",
+    "Consulte a oficina com a data da viagem e pergunte sobre o prazo de avaliação e de eventuais reparos.",
+  ],
+  [
+    "Preciso marcar um horário?",
+    "Combine a visita pelo WhatsApp antes de sair. Aguarde a confirmação da equipe para o dia escolhido.",
+  ],
+];
+const root =
+  import.meta.env.PUBLIC_INDEXAR === "sim" ? Astro.site?.href : undefined;
+const shareUrl = root || 'https://fr-mitsubishi.pages.dev/'
+const shareImage = new URL('oficina.jpg', shareUrl).href
+const shareTitle = 'F&R | Oficina especializada em Mitsubishi em Campinas'
+const description = 'Revisão, diagnóstico e manutenção do seu Mitsubishi no Jardim Conceição. Confira os horários e fale com a oficina pelo WhatsApp.'
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "AutoRepair",
+  name: "F&R Especializada Mitsubishi",
+  url: root,
+  sameAs: [ig],
+  hasMap: maps,
+  telephone: "+5519992446390",
+  areaServed: "Campinas, SP",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Av. Carlos Grimaldi, 26 - Jardim Conceição",
+    addressLocality: "Campinas",
+    addressRegion: "SP",
+    postalCode: "13091-000",
+    addressCountry: "BR",
+  },
+};
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{shareTitle}</title>
+    <meta property="og:site_name" content="F&R Especializada Mitsubishi" />
+    <meta property="og:title" content={shareTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="F&R em Campinas, com imagem ilustrativa de uma Mitsubishi L200 prata." />
+    <meta property="og:url" content={shareUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={shareTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={shareImage} />
+    <meta name="description" content={description} />
+    <meta name="robots" content={root ? "index,follow" : "noindex,nofollow"} />
+    {root && <link rel="canonical" href={root} />}
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify(schema)}
+    ></script>
+  </head>
+  <body id="inicio">
+    <header class="flex items-center justify-between">
+      <a href="#inicio"  class="logo">
+        F
+        <svg viewBox="0 0 50 50" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M5 1q14 -2 12 12l20 20q14 -2 12 12l-8 -8 -5 5 7 7q-14 2 -12 -12L11 17Q-2 19 1 6l7 7 5 -5Z M43 1l6 6 -9 6 -16 16 2 3 -17 17Q0 51 1 41l17 -17 3 2 16 -16Z"
+          />
+        </svg>
+        R<small>Especializada Mitsubishi</small>
+      </a>
+      <nav class="flex">
+        <a href="#servicos">Serviços</a>
+        <a href="#oficina">A oficina</a>
+        <a href="#horarios">Horários</a>
+        <a href="#duvidas">Dúvidas</a>
+        <a href="#contato">Localização</a>
+      </nav>
+      <a href={wa()} class="btn">
+        Falar no WhatsApp <Out size={18} />
+      </a>
+      <details class="menu">
+        <summary aria-label="Menu">
+          <Menu />
+        </summary>
+        <nav>
+          {["Serviços", "A oficina", "Horários", "Dúvidas", "Localização"].map(
+            (s, i) => (
+              <a
+                href={
+                  "#" +
+                  ["servicos", "oficina", "horarios", "duvidas", "contato"][i]
+                }
+              >
+                {s}
+              </a>
+            ),
+          )}
+        </nav>
+      </details>
+    </header>
+    <main>
+      <section class="hero">
+        <Image
+          src={car}
+          widths={[800, 1280, 1600, 1920]}
+          sizes="(max-width:760px) 160vw,100vw"
+          quality={86}
+          priority
+          alt="Imagem ilustrativa de uma Mitsubishi L200 prata na oficina"
+        />
+        <div class="intro">
+          <span class="tag">Campinas &nbsp;•&nbsp; SP</span>
+          <h1>
+            Oficina
+            <br />
+            especializada
+            <br />
+            em <em>Mitsubishi</em>
+          </h1>
+          <p>
+            Revisão, diagnóstico e manutenção para o seu Mitsubishi no Jardim
+            Conceição.
+          </p>
+          <div class="flex items-center gap-8 flex-wrap">
+            <a class="btn" href={wa()}>
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <path d="M3.7 17.4A10 10 0 1 1 7 20.6L2 22Z" />
+                <path
+                  fill="currentColor"
+                  stroke="none"
+                  d="M7 6Q5 8 7 12t7 5q4 1 4-3l-4-2-1.5 2q-3-1-4-4L10 9 9 6Z"
+                />
+              </svg>
+              Falar no WhatsApp
+            </a>
+            <a href="#servicos">
+              Ver serviços <Down size={18} />
+            </a>
+          </div>
+        </div>
+      </section>
+      <section
+        class="strip flex items-center justify-between"
+        aria-label="Informações da oficina"
+      >
+        <a href={maps}>
+          <Pin />
+          <span>
+            Av. Carlos Grimaldi, 26<small>Jardim Conceição, Campinas</small>
+          </span>
+        </a>
+        <a href="#horarios">
+          <Clock />
+          <span>
+            Segunda a sexta<small>Confira os horários</small>
+          </span>
+        </a>
+        <a href={maps}>
+          <span class="stars" aria-hidden="true">
+            ★★★★★
+          </span>
+          <span>
+            4,9 no Google<small>175 avaliações</small>
+          </span>
+          <Out size={17} />
+        </a>
+      </section>
+      <section id="servicos" class="split">
+        <div>
+          <span class="tag">Serviços</span>
+          <h2>O que seu Mitsubishi precisa?</h2>
+          <p>Escolha um assunto para saber o que informar à oficina.</p>
+        </div>
+        <div>
+          {services.map(([s, d], i) => (
+            <details name="servico" open={i === 0}>
+              <summary>
+                <b>0{i + 1}</b>
+                {s}
+                <Plus />
+              </summary>
+              <article>
+                <p>{d}</p>
+                <a
+                  href={wa(
+                    "Quero consultar o serviço de " +
+                      s.toLowerCase() +
+                      " para meu Mitsubishi.",
+                  )}
+                >
+                  Consultar pelo WhatsApp <Out />
+                </a>
+              </article>
+            </details>
+          ))}
+        </div>
+      </section>
+      <section id="oficina" class="split dark">
+        <Image
+          src={motor}
+          widths={[480, 800, 1100]}
+          sizes="(max-width:760px) 90vw,43vw"
+          alt="Imagem ilustrativa de manutenção no motor Mitsubishi"
+        />
+        <div>
+          <span class="tag">A oficina</span>
+          <h2>F&R, no Jardim Conceição</h2>
+          <p>
+            Na Av. Carlos Grimaldi, a F&R se dedica à mecânica Mitsubishi. No
+            Instagram da oficina, você encontra os avisos de funcionamento e
+            orientações de revisão antes de pegar a estrada.
+          </p>
+          <a href={ig}>
+            Conheça a @froficina <Out />
+          </a>
+        </div>
+      </section>
+      <section id="consulta" class="split">
+        <div>
+          <span class="tag">Consulta por veículo</span>
+          <h2>Qual é o seu Mitsubishi?</h2>
+          <p>
+            Prepare sua mensagem com os dados que tiver. Você pode revisar o
+            texto no WhatsApp antes de enviar.
+          </p>
+        </div>
+        <div>
+          <div class="fields grid grid-cols-2 gap-4">
+            <label>
+              Modelo
+              <input maxlength="36" placeholder="Ex. L200 Triton" />
+            </label>
+            <label>
+              Ano
+              <input maxlength="4" inputmode="numeric" placeholder="Ex. 2020" />
+            </label>
+            <label>
+              Quilometragem
+              <input
+                maxlength="7"
+                inputmode="numeric"
+                placeholder="Ex. 65000"
+              />
+            </label>
+            <label>
+              Assunto
+              <select>
+                {services.map(([s]) => (
+                  <option>{s}</option>
+                ))}
+                <option>Outra dúvida</option>
+              </select>
+            </label>
+          </div>
+          <a id="mensagem" href={wa()} class="btn">
+            Abrir WhatsApp <Out />
+          </a>
+        </div>
+      </section>
+      <section class="split dark" id="horarios">
+        <div>
+          <span class="tag">Funcionamento</span>
+          <h2>Horários da oficina</h2>
+          <p>Confirme a visita em feriados e períodos de férias.</p>
+        </div>
+        <div class="times">
+          {[
+            ["Segunda a quinta", "08h – 12h", "13h30 – 18h"],
+            ["Sexta", "08h – 12h", "13h30 – 17h"],
+            ["Sábado e domingo", "Fechado", ""],
+          ].map(([day, a, b]) => (
+            <div>
+              <strong>{day}</strong>
+              <span>{a}</span>
+              <span>{b}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section id="duvidas" class="split">
+        <div>
+          <span class="tag">Dúvidas frequentes</span>
+          <h2>Antes da visita</h2>
+        </div>
+        <div>
+          {faq.map(([q, a]) => (
+            <details>
+              <summary>
+                {q}
+                <Plus />
+              </summary>
+              <article>
+                <p>{a}</p>
+                <a href={wa(q)}>
+                  Perguntar à equipe <Out />
+                </a>
+              </article>
+            </details>
+          ))}
+        </div>
+      </section>
+      <section class="split dark" id="contato">
+        <div>
+          <span class="tag">Localização</span>
+          <h2>Como chegar</h2>
+          <a href={maps} id="endereco">
+            Av. Carlos Grimaldi, 26
+            <br />
+            Jardim Conceição, Campinas – SP
+            <br />
+            13091-000
+          </a>
+          <button hidden aria-label="Copiar endereço">
+            <Copy size={19} />
+          </button>
+          <br />
+          <a href={maps}>
+            Abrir no Google Maps <Out />
+          </a>
+        </div>
+        <div>
+          <span class="tag">Contato</span>
+          <h2>(19) 99244-6390</h2>
+          <a
+            class="btn"
+            href={wa("Gostaria de combinar uma visita à oficina.")}
+          >
+            Falar no WhatsApp <Out />
+          </a>
+        </div>
+      </section>
+    </main>
+    <footer class="flex flex-wrap gap-6 items-center">
+      <strong class="mr-auto">F&R Especializada Mitsubishi</strong>
+      <a href={wa()}>WhatsApp</a>
+      <a href={ig}>Instagram</a>
+      <a href={maps}>Google Maps</a>
+      <small>Imagens ilustrativas geradas por IA.</small>
+    </footer>
+    <script src="../interacao.ts"></script>
+  </body>
+</html>
+

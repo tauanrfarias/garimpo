@@ -1,0 +1,41 @@
+{
+  "fase": "Lançamento",
+  "metaInicial": null,
+  "planos": {
+    "Essencial": {
+      "precoRegular": null,
+      "implantacao": null,
+      "primeiraNegociacao": null,
+      "valorMinimo": null,
+      "descontoMaximo": null,
+      "mensalidade": null
+    },
+    "Profissional": {
+      "precoRegular": null,
+      "implantacao": null,
+      "primeiraNegociacao": null,
+      "valorMinimo": null,
+      "descontoMaximo": null,
+      "mensalidade": null
+    },
+    "Premium": {
+      "precoRegular": null,
+      "implantacao": null,
+      "primeiraNegociacao": null,
+      "valorMinimo": null,
+      "descontoMaximo": null,
+      "mensalidade": null
+    }
+  },
+  "simulacaoRG": {
+    "implantacao": 499.9,
+    "primeiraNegociacao": 475,
+    "intermediarias": [
+      450,
+      425
+    ],
+    "valorMinimo": 400,
+    "descontoMaximo": 99.9,
+    "mensalidade": 59.9
+  }
+}

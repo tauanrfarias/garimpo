@@ -3,9 +3,9 @@ import "server-only";
 import { blake3Hex } from "@/lib/blake3";
 import { enderecoPublico, integracao } from "@/lib/config";
 import { db } from "@/lib/db";
-import { paginaSimples } from "@/lib/html-seguro";
+import { revisar, estatico } from "./comercial/pacote";
 import { renderizarPrevia } from "@/lib/previas";
-import { comRastreio, scriptRastreio } from "@/lib/rastreamento";
+import { randomUUID } from "node:crypto";
 
 /**
  * Prévias no Cloudflare Pages (upload direto, o mesmo caminho do `wrangler pages deploy`):
@@ -61,8 +61,8 @@ function hashDo(a: Arquivo) {
 }
 
 /** Sobe os arquivos e cria o deploy no branch. Devolve o endereço fixo do branch. */
-async function publicar(cfg: Cfg, branch: string, arquivos: Arquivo[], mensagem: string, headers?: string): Promise<string> {
-  const projeto = await garantirProjeto(cfg);
+async function publicar(cfg: Cfg, branch: string, arquivos: Arquivo[], mensagem: string, headers?: string): Promise<{id:string;url:string}> {
+  await garantirProjeto(cfg);
   const tk = await chamar<{ jwt: string }>(cfg, `/accounts/${cfg.accountId}/pages/projects/${cfg.projeto}/upload-token`);
   if (!tk.corpo.success) throw new CloudflareErro(erroDe(tk.corpo, tk.status));
   const jwt = tk.corpo.result.jwt;
@@ -90,67 +90,10 @@ async function publicar(cfg: Cfg, branch: string, arquivos: Arquivo[], mensagem:
   form.append("commit_dirty", "true");
   // _headers não é arquivo do site: vai como campo do deploy (como o wrangler faz).
   if (headers) form.append("_headers", new Blob([headers], { type: "text/plain" }), "_headers");
-  const d = await chamar<{ url: string; aliases?: string[] | null }>(cfg, `/accounts/${cfg.accountId}/pages/projects/${cfg.projeto}/deployments`, { method: "POST", body: form });
+  const d = await chamar<{ id:string; url: string; aliases?: string[] | null }>(cfg, `/accounts/${cfg.accountId}/pages/projects/${cfg.projeto}/deployments`, { method: "POST", body: form });
   if (!d.corpo.success) throw new CloudflareErro(erroDe(d.corpo, d.status));
-  // O alias do branch não muda entre deploys (o url de cada deploy muda).
-  return d.corpo.result.aliases?.[0] || `https://${branchDoSlug(branch)}.${projeto.subdomain || `${cfg.projeto}.pages.dev`}`;
+  return d.corpo.result;
 }
-
-/** Nome de branch que vira subdomínio: minúsculas, números e hífen, até 28 caracteres. */
-function branchDoSlug(slug: string) {
-  return (
-    slug
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 28)
-      .replace(/-+$/g, "") || "previa"
-  );
-}
-
-/** Endereço público do painel (https), se houver: sem ele a prévia no Cloudflare não tem para onde avisar. */
-async function basePublica() {
-  const base = await enderecoPublico().catch(() => "");
-  return /^https:\/\//.test(base) && !/localhost|127\.0\.0\.1/.test(base) ? base : "";
-}
-
-/** Contador de visitas e rastreamento (cliques, rolagem, tempo): só com endereço público em https. */
-async function pixelDeVisita(slug: string) {
-  const base = await basePublica();
-  if (!base) return "";
-  return scriptRastreio(`${base}/p/${encodeURIComponent(slug)}/evento`, "cloudflare") + `<img src="${base}/p/${encodeURIComponent(slug)}/visita" alt="" width="1" height="1" style="position:absolute;left:-9999px" referrerpolicy="no-referrer-when-downgrade">`;
-}
-
-/** Publica (ou republica) uma prévia no Cloudflare Pages e guarda o endereço. */
-export async function publicarPrevia(previaId: string): Promise<{ link: string }> {
-  const cfg = await configPages();
-  if (!cfg) throw new CloudflareErro("Ligue o Cloudflare Pages em Conexões → Publicação.");
-  const p = await db.previa.findUnique({ where: { id: previaId }, select: { id: true, slug: true, negocio: { select: { nome: true } } } });
-  if (!p) throw new CloudflareErro("Prévia não encontrada.");
-  const html = await renderizarPrevia(p.slug, false);
-  if (html === null || html === "expirada") throw new CloudflareErro("Essa prévia está expirada ou descartada: gere outra para publicar.");
-  const pixel = await pixelDeVisita(p.slug);
-  const final = pixel ? comRastreio(html, pixel) : html;
-  const link = await publicar(
-    cfg,
-    branchDoSlug(p.slug),
-    [{ caminho: "index.html", conteudo: final, tipo: "text/html" }],
-    `Prévia de ${p.negocio.nome}`,
-    "/*\n  X-Robots-Tag: noindex\n  Referrer-Policy: strict-origin-when-cross-origin\n",
-  );
-  await db.previa.update({ where: { id: p.id }, data: { linkPublico: link, publicadaEm: new Date() } });
-  return { link };
-}
-
-/** Troca a prévia publicada por um aviso de "fora do ar" (expirada ou descartada). */
-export async function tirarPreviaDoAr(previaId: string) {
-  const cfg = await configPages();
-  const p = await db.previa.findUnique({ where: { id: previaId }, select: { id: true, slug: true, linkPublico: true } });
-  if (!cfg || !p?.linkPublico) return;
-  await publicar(cfg, branchDoSlug(p.slug), [{ caminho: "index.html", conteudo: paginaSimples("Prévia fora do ar", "Esta prévia ficou no ar pelo tempo combinado. Peça um link novo."), tipo: "text/html" }], "Prévia retirada");
-  await db.previa.update({ where: { id: p.id }, data: { publicadaEm: null } });
-}
-
 /** Link que vai para o cliente: o do Cloudflare quando houver, senão o do painel. */
 export async function linkParaCliente(p: { slug: string; linkPublico?: string | null }, req?: Request) {
   return p.linkPublico || `${await enderecoPublico(req)}/p/${p.slug}`;
@@ -168,4 +111,87 @@ export async function testarPages(): Promise<{ ok: boolean; mensagem: string }> 
     return { ok: false, mensagem: erroDe(lista.corpo, lista.status) };
   }
   return { ok: false, mensagem: r.status === 403 || r.status === 401 ? "O Cloudflare recusou o token: ele precisa da permissão Cloudflare Pages → Edit nesta conta." : erroDe(r.corpo, r.status) };
+}
+
+const simulacao = () => !["SUPERVISED","AUTONOMOUS"].includes(process.env.GARIMPO_MODO ?? "");
+async function pacote(id:string){
+  const p=await db.previa.findUniqueOrThrow({where:{id}});
+  const html=await renderizarPrevia(p.slug,false);
+  if(!html || html==="expirada") throw new CloudflareErro("Prévia indisponível");
+  const arquivos:Arquivo[]=process.env.GARIMPO_ESTATICO_ID===id && process.env.GARIMPO_DIST_SITE
+    ? await estatico(process.env.GARIMPO_DIST_SITE)
+    : [{caminho:"index.html",conteudo:html,tipo:"text/html"}];
+  for(const a of arquivos) if(a.tipo==="text/html"){
+    a.conteudo=a.conteudo.toString().replace(/<body\b[^>]*>/i,'$&<aside>Demonstração conceitual</aside>');
+  }
+  return {p,arquivos,hash:revisar(arquivos)};
+}
+export async function aprovarPrevia(id:string){
+  const {hash}=await pacote(id);
+  await db.previa.update({where:{id},data:{aprovadoHash:hash}});
+  if((await configPages())?.automatico) await publicarPrevia(id);
+}
+export async function renovarPrevia(id:string,dias:number){
+  if(!Number.isInteger(dias)||dias<1||dias>365) throw Error("Prazo inválido");
+  const p=await db.previa.findUniqueOrThrow({where:{id}});
+  const expiraEm=new Date(Math.max(Date.now(),p.expiraEm.getTime())+dias*86400000);
+  await db.$transaction([
+    db.previa.update({where:{id},data:{expiraEm}}),
+    db.deployPrevia.updateMany({where:{previaId:id,status:{in:["VALIDADO","SIMULADO"]}},data:{expiraEm}})
+  ]);
+}
+export async function publicarPrevia(id:string){
+  const {p,arquivos,hash}=await pacote(id);
+  if(hash!==p.aprovadoHash) throw new CloudflareErro("Aprove esta versão na Central comercial.");
+  const cfg=await configPages();
+  const simulado=simulacao();
+  if(!simulado && (!cfg || process.env.CF_ACCESS_CONFIRMADO!==cfg.projeto || !process.env.CF_ACCESS_ID || !process.env.CF_ACCESS_SECRET)) throw Error("Configure Pages e Cloudflare Access");
+  const ultimo=await db.deployPrevia.findFirst({where:{previaId:id},orderBy:{versao:"desc"}});
+  const versao=(ultimo?.versao??0)+1;
+  const projeto=cfg?.projeto??PROJETO_PADRAO;
+  const novo=await db.deployPrevia.create({data:{previaId:id,versao,projeto,simulado,status:"DEPLOYING",expiraEm:p.expiraEm}});
+  const where={id:novo.id};
+  try{
+    const branch="p-"+blake3Hex(Buffer.from(id)).slice(0,26);
+    const marcador=randomUUID();
+    const index=arquivos.find(a=>a.caminho==="index.html")!;
+    index.conteudo+="<!--"+marcador+"-->";
+    const d=simulado?{id:marcador,url:"https://"+branch+".invalid"}:await publicar(cfg!,branch,arquivos,"Demonstração","/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  Cache-Control: no-store\n");
+    await db.deployPrevia.update({where,data:{deploymentId:d.id,publicadoEm:new Date()}});
+    if(!simulado){
+      const u=new URL(d.url);
+      if(u.protocol!=="https:"||!u.hostname.endsWith("."+projeto+".pages.dev")) throw Error("Destino inválido");
+      const options={redirect:"manual" as const,cache:"no-store" as const,signal:AbortSignal.timeout(15000)};
+      const anon=await fetch(u,options);
+      if(![302,401,403].includes(anon.status)) throw Error("Verifique o Access");
+      const r=await fetch(u,{...options,headers:{"CF-Access-Client-Id":process.env.CF_ACCESS_ID!,"CF-Access-Client-Secret":process.env.CF_ACCESS_SECRET!}});
+      if(!r.ok||!(await r.text()).includes(marcador)) throw Error("Versão indisponível");
+    }
+    await db.$transaction(async tx=>{
+      const atualizado=await tx.deployPrevia.updateMany({where:{...where,status:"DEPLOYING",expiraEm:{gt:new Date()}},data:{status:simulado?"SIMULADO":"VALIDADO",url:d.url,validadoEm:new Date()}});
+      if(!atualizado.count) throw Error("Publicação cancelada");
+      if(!simulado) await tx.previa.update({where:{id,aprovadoHash:hash},data:{linkPublico:d.url,publicadaEm:new Date()}});
+    });
+    return {link:d.url};
+  }catch(e){
+    await db.deployPrevia.updateMany({where:{...where,status:"DEPLOYING"},data:{status:"FALHA"}});
+    throw e;
+  }
+}
+
+export async function tirarPreviaDoAr(id:string){
+  const p=await db.previa.findUniqueOrThrow({where:{id},include:{deploys:true}});
+  const cfg=await configPages();
+  const simulado=simulacao();
+  if(!simulado){
+    if(!cfg) throw Error("Configure Pages");
+    for(const d of p.deploys.filter(d=>!d.simulado && d.deploymentId && d.status!=="RETIRADO")){
+      if(d.projeto!==cfg.projeto) throw Error("Projeto divergente");
+      const r=await chamar(cfg,"/accounts/"+cfg.accountId+"/pages/projects/"+cfg.projeto+"/deployments/"+encodeURIComponent(d.deploymentId!)+"?force=true",{method:"DELETE"});
+      if(!r.corpo.success && r.status!==404) throw Error("Retirada pendente");
+    }
+    if(p.linkPublico && !p.deploys.some(d=>d.url===p.linkPublico)) throw Error("Revise o deployment legado no Pages");
+    await db.previa.update({where:{id},data:{linkPublico:null,publicadaEm:null}});
+  }
+  await db.deployPrevia.updateMany({where:{previaId:id,simulado},data:{status:"RETIRADO",url:null}});
 }

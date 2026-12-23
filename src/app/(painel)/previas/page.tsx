@@ -1,3 +1,4 @@
+import { Demo } from "@/components/demo";
 import Link from "next/link";
 
 import { Copiar } from "@/components/cliente";
@@ -12,6 +13,7 @@ export const metadata = { title: "Prévias e modelos" };
 
 export default async function Previas() {
   await garantirModelosProntos();
+  const demos=await db.evento.findMany({where:{tipo:"DEMONSTRACAO"},distinct:["negocioId"],orderBy:[{criadoEm:"desc"},{id:"desc"}],include:{negocio:{select:{nome:true}}}});
   const [modelos, previas, base] = await Promise.all([
     db.modelo.findMany({ orderBy: { atualizadoEm: "desc" }, include: { _count: { select: { previas: true } } } }),
     db.previa.findMany({ orderBy: { criadoEm: "desc" }, take: 40, include: { negocio: { select: { id: true, nome: true } }, modelo: { select: { nome: true } } } }),
@@ -22,6 +24,9 @@ export default async function Previas() {
       <Cabecalho sobre="Material" titulo="Prévias e modelos" sub="Qualquer página HTML vira modelo. Cada prévia é o modelo preenchido com os dados de um negócio, num link próprio." acoes={<Link href="/previas/modelos/novo" className="btn btn-acao"><Icone nome="upload" /> Importar modelo</Link>} />
 
       <h2 className="mb-4 text-[19px]">Modelos</h2>
+      <section className="caixa p-5 mb-5 space-y-3"><h2>Demonstrações personalizadas ({demos.length})</h2>
+        {demos.map(e=><div key={e.id}><Link href={"/negocios/"+e.negocioId}>{e.negocio.nome}</Link><Demo texto={e.texto}/></div>)}
+      </section><h2>Modelos</h2>
       {modelos.length ? (
         <ul className="escalonado grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {modelos.map((m) => {

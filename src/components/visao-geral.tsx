@@ -1,3 +1,6 @@
+import { promptLanding } from "@/lib/demonstracao";
+import { Copiar } from "@/components/cliente";
+import { Demo } from "@/components/demo";
 import { ArrowUpRight, MessagesSquare, MousePointerClick, Plus, Star } from "lucide-react";
 import Link from "next/link";
 
@@ -78,11 +81,11 @@ export async function PainelVisaoGeral({ nome, aba: abaPedida, n: negocioPedido 
         where: { id: atual.id },
         select: {
           ...sel,
-          categoria: true,
+          telefone:true, instagram:true, endereco:true, linkMaps:true, categoria: true,
           whatsapp: true,
           site: true,
           previas: { where: { status: { not: "DESCARTADA" } }, orderBy: { criadoEm: "desc" }, take: 1, select: { id: true, slug: true, linkPublico: true, visitas: true } },
-          eventos: { orderBy: { criadoEm: "desc" }, take: 1, select: { texto: true, criadoEm: true } },
+          eventos: { where:{tipo:"DEMONSTRACAO"}, orderBy: { criadoEm: "desc" }, take: 1, select: { texto: true, criadoEm: true } },
         },
       })
     : null;
@@ -117,7 +120,7 @@ export async function PainelVisaoGeral({ nome, aba: abaPedida, n: negocioPedido 
             "A esteira está vazia. Bora achar os primeiros negócios."
           )}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/rastreamento" className="btn btn-linha">
             <MousePointerClick className="h-4 w-4" /> Rastreamento
           </Link>
@@ -331,16 +334,17 @@ export async function PainelVisaoGeral({ nome, aba: abaPedida, n: negocioPedido 
                     >
                       <span className="flex flex-col items-center gap-1">
                         <Plus className="h-5 w-5" />
-                        {previa ? "Nova prévia" : "Gerar prévia"}
+                        Revisar e vincular
                       </span>
                     </Link>
                   </div>
 
                   <div className="mt-auto pt-4">
+                    <Copiar rotulo="Copiar prompt" texto={promptLanding(detalhe)}/> <Demo texto={detalhe.eventos[0]?.texto}/>
                     <div className="flex flex-wrap items-center gap-3 rounded-[16px] px-4 py-3" style={{ background: "var(--pn-cartao-2)" }}>
                       <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
                         <p className="text-[11.5px]" style={{ color: "var(--pn-tinta-3)" }}>
-                          Última coisa que aconteceu
+                          Última demonstração vinculada
                         </p>
                         <p className="truncate text-[13px] font-medium">{detalhe.eventos[0] ? `${detalhe.eventos[0].texto} · ${quando(detalhe.eventos[0].criadoEm)}` : "Nada ainda"}</p>
                       </div>

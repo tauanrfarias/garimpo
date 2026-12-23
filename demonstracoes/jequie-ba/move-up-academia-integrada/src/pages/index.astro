@@ -1,0 +1,182 @@
+---
+import '@fontsource/anton/latin-400.css'
+import '@fontsource-variable/figtree/index.css'
+import '../site.css'
+import { Image } from 'astro:assets'
+import treino from '../treino.png'
+import Clock from '@lucide/astro/icons/clock'
+import Arrow from '@lucide/astro/icons/arrow-up-right'
+import Down from '@lucide/astro/icons/arrow-down'
+import Pin from '@lucide/astro/icons/map-pin'
+import Plus from '@lucide/astro/icons/plus'
+import Rotina from '../Rotina.astro'
+import Menu from '@lucide/astro/icons/menu'
+import Academia from '../Academia.astro'
+import Copy from '@lucide/astro/icons/copy'
+const links = [['academia','A academia'],['horarios','Horários'],['comecar','Primeiro dia'],['beneficios','Benefícios'],['contato','Contato'],['local','Localização']]
+const name = 'Move Up Academia Integrada'
+const instagram = 'https://www.instagram.com/moveupacademiajequie/'
+const maps = 'https://www.google.com/maps/search/?api=1&query=MOVE%20UP%20ACADEMIA%20INTEGRADA&query_place_id=ChIJDeBeSmyvQAcRcJuXq_wBylg'
+const whats = (question:string) => 'https://wa.me/5573981572167?text=' + encodeURIComponent('Olá, Move Up! Quero treinar na unidade Joaquim Romão, em Jequié. ' + question)
+const hours = [
+  ['Segunda a sexta','05h às 22h','Mo-Fr 05:00-22:00'],
+  ['Sábado','06h às 18h','Sa 06:00-18:00'],
+  ['Domingo','08h às 12h','Su 08:00-12:00']
+]
+function span(schedule: string) {
+  const [from,to] = schedule.match(/\d+(?=:)/g)!.map(Number)
+  return {left: (from - 5) * 100 / 17 + '%', width: (to - from) * 100 / 17 + '%'}
+}
+const subjects = [
+ ['Planos e matrícula','Quais são os valores, as taxas e os documentos para matrícula?'],
+ ['Primeiro dia','Nunca fiz musculação. Como funciona o primeiro dia de treino?'],
+ ['Volta aos treinos','Quero voltar a treinar depois de uma pausa. Como funciona a orientação na volta?'],
+ ['Wellhub','Como funciona meu primeiro acesso pelo Wellhub?'],
+ ['TotalPass','Como funciona meu primeiro acesso pelo TotalPass?'],
+ ['Horários','Podem confirmar os horários de funcionamento para a minha visita?'],
+]
+const faq = [
+ ['Quanto custa treinar na Move Up?', 'Peça à recepção os valores dos planos e confira se há taxa de matrícula, prazo de permanência e quais formas de pagamento são aceitas.'],
+ ['Como faço minha matrícula?', 'A inscrição pode começar pelo WhatsApp. Informe que você quer treinar na unidade Joaquim Romão e peça a relação de documentos antes de ir.'],
+ ['Preciso marcar horário pelo Wellhub?', 'O cadastro da unidade no Wellhub indica que a musculação dispensa agendamento. Confira o acesso no aplicativo antes do primeiro treino.']
+]
+const description = 'Musculação, pesos livres e cardio na Move Up Academia Integrada em Jequié, BA. Confira horários, veja como chegar ao Joaquim Romão e consulte planos pelo WhatsApp.'
+const site = import.meta.env.PUBLIC_INDEXAR === 'sim' && Astro.site ? Astro.site.href : undefined
+const share = new URL('/move-up.jpg',site ?? 'http://127.0.0.1:4348/').href
+const schema = {
+  '@context':'https://schema.org','@type':'ExerciseGym',name,description,url:site,image:site ? share : undefined,
+  telephone:'+5573981572167',sameAs:[instagram],hasMap:maps,
+  address:{'@type':'PostalAddress',streetAddress:'Av. Lomanto Júnior, 1064 - Joaquim Romão',addressLocality:'Jequié',addressRegion:'BA',postalCode:'45200-565',addressCountry:'BR'},
+  openingHours:hours.map(row=>row[2])
+}
+---
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Musculação em Jequié, BA | Move Up Academia Integrada</title>
+  <meta name="description" content={description}/>
+  {site ? <link rel="canonical" href={site}/> : <meta name="robots" content="noindex,nofollow"/>}
+  <meta property="og:title" content="Move Up Academia Integrada | Jequié, BA"/>
+  <meta property="og:description" content={description}/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:image" content={share}/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:alt" content="Move Up Academia Integrada em Jequié, BA. Cena ilustrativa de treino com halter."/>
+  <meta property="og:locale" content="pt_BR"/>
+  {site && <meta property="og:url" content={site}/>}
+  <meta name="twitter:card" content="summary_large_image"/>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)}></script>
+</head>
+<body id="inicio">
+<a class="skip" href="#principal">Pular para o conteúdo</a>
+<header>
+  <div class="wrap flex items-center justify-between">
+    <a href="#inicio" class="logo" aria-label={name}><span><b>MOVE</b>UP</span><small>ACADEMIA INTEGRADA</small></a>
+    <nav class="hidden lg:flex" aria-label="Principal">
+      {links.map(([id,text])=><a href={'#'+id}>{text}</a>)}
+    </nav>
+    <a class="social flex items-center gap-2" href={instagram} aria-label="Instagram da Move Up">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.5" cy="6.5" r=".5"/></svg>
+      Instagram
+    </a>
+    <details class="compact lg:hidden">
+      <summary aria-label="Menu de navegação"><Menu/></summary>
+      <nav aria-label="Seções">{links.map(([id,text])=><a href={'#'+id}>{text}</a>)}</nav>
+    </details>
+  </div>
+</header>
+<main id="principal">
+  <section class="hero">
+    <figure>
+      <Image src={treino} widths={[480,768,1024,1280,1536]} sizes="(max-width: 700px) 100vw, 74vw" format="webp" quality={83} priority alt="Mulher treinando com halter sob luz laranja, em cena ilustrativa"/>
+      <figcaption>Imagem ilustrativa</figcaption>
+    </figure>
+    <div class="wrap relative">
+      <div class="eyebrow flex items-center gap-2"><Pin size={17} aria-hidden="true"/> Joaquim Romão • Jequié, BA</div>
+      <h1>Bora treinar<br/><em>em Jequié?</em></h1>
+      <p>Musculação, pesos livres e cardio na Move Up Academia Integrada. Treine de segunda a domingo na Av. Lomanto Júnior.</p>
+      <div class="actions flex items-center flex-wrap">
+        <a class="cta" href={whats('Quais são os planos de musculação e como faço a matrícula?')}>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" d="M3.7 17a9.7 9.7 0 1 1 3.6 3.5l-5.1 1.4z"/><path d="M8 6.9q1-.6 1.5.4l1 2q.2.5-.3 1l-.8.9q1 2.3 3.9 3.5l1-1.2q.4-.5 1-.2l2.1 1q.6.3.3 1.3c-.4 1.7-2.2 2.2-3.8 1.7-3.6-1.1-7-4.6-7.2-7.6Q6.6 8 8 6.9"/></svg>
+          Ver planos no WhatsApp
+        </a>
+        <a href="#horarios" class="line">Ver horários <Down size={18}/></a>
+      </div>
+    </div>
+  </section>
+  <section id="horarios">
+    <div class="wrap grid">
+      <div class="flex gap-4 items-center"><Clock size={38} aria-hidden="true"/><h2>Horários</h2></div>
+      {hours.map(([day,time,schedule])=><div class="day"><span>{day} <small hidden>Hoje</small></span><strong>{time}</strong>
+        <div class="range" aria-hidden="true"><i style={span(schedule)}></i></div>
+      </div>)}
+    </div>
+    <p class="wrap note">Em feriados, <a href={whats(subjects[5][1])}>confirme o horário com a recepção</a>.</p>
+  </section>
+  <Academia {instagram} {whats}/>
+  <section id="beneficios" class="block-section wrap split reveal">
+    <div>
+      <div class="eyebrow">Benefício da empresa</div>
+      <h2>Wellhub <em>ou</em><br/>TotalPass?</h2>
+      <p>A Move Up aceita os dois. O acesso depende da cobertura do seu plano.</p>
+    </div>
+    <div>
+      <h3>Confira sua unidade no aplicativo</h3>
+      <p>Procure por Move Up em Jequié e confira o endereço na Av. Lomanto Júnior, 1064. Veja se a musculação está incluída e siga as orientações de check-in do seu benefício.</p>
+      <a class="provider line" href="https://wellhub.com/pt-br/search/partners/move-up-academia/" target="_blank" rel="noopener">Move Up no Wellhub <Arrow/></a>
+      <a class="provider line" href="https://totalpass.com/br/academias/move-up-academia-integrada-6b0843fc-76f9-4384-8687-915f74e70793/" target="_blank" rel="noopener">Move Up no TotalPass <Arrow/></a>
+    </div>
+  </section>
+  <Rotina/>
+  <section class="contact" id="contato">
+    <div class="wrap block-section split">
+      <div id="duvidas">
+        <div class="eyebrow">Antes da visita</div>
+        <h2>Dúvidas <em>frequentes</em></h2>
+        {faq.map(([question,answer])=><details>
+          <summary class="flex items-center justify-between gap-4">{question}<Plus aria-hidden="true"/></summary>
+          <p>{answer}</p>
+        </details>)}
+      </div>
+      <div class="message">
+        <h3>Fale com a Move Up</h3>
+        <div hidden id="compose">
+          <label for="subject">Sobre o que você quer conversar?</label>
+          <select id="subject">{subjects.map(([topic,q])=><option value={whats(q)}>{topic}</option>)}</select>
+          <p aria-live="polite" id="preview"></p>
+        </div>
+        <a id="send" class="cta" href={whats(subjects[0][1])}>Abrir WhatsApp</a>
+        <small>Você pode editar a mensagem antes de enviar.</small>
+      </div>
+    </div>
+  </section>
+  <section id="local">
+    <div class="wrap split reveal">
+      <div>
+        <div class="eyebrow flex items-center gap-2"><Pin size={18}/> Jequié, Bahia</div>
+        <h2>Joaquim Romão</h2>
+      </div>
+      <div>
+        <address><strong>Av. Lomanto Júnior, 1064</strong><br/>Joaquim Romão, Jequié, BA · CEP 45200-565</address>
+        <div class="flex flex-wrap gap-x-7 items-center">
+          <a class="line" href={maps}>Abrir no Google Maps <Arrow/></a>
+          <button hidden id="copy" aria-live="polite"><Copy size={17}/><span>Copiar endereço</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap flex flex-wrap justify-between gap-4 items-center">
+  <span>{name}</span><a class="line" href={instagram}>@moveupacademiajequie <Arrow size={17}/></a>
+  <a class="line" href={whats('Pode me ajudar com uma dúvida sobre a unidade?')}>WhatsApp (73) 98157-2167 <Arrow size={17}/></a>
+</footer>
+<script src="../interacao.ts"></script>
+</body>
+</html>
+
+
+
+

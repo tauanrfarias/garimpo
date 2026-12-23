@@ -1,0 +1,7 @@
+node_modules/
+.astro/
+dist/
+simulacao/
+qa*.png
+lh.json
+Abrir-FR-Cloudflare.html

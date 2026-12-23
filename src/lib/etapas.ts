@@ -1,7 +1,7 @@
 /** Colunas da esteira, na ordem. Compartilhado entre servidor e tela. */
 export const ETAPAS = [
   { id: "ENCONTRADO", nome: "Encontrado", dica: "Veio do Rastro, da API ou foi cadastrado" },
-  { id: "PREVIA_PRONTA", nome: "Prévia pronta", dica: "Tem página gerada esperando envio" },
+  { id: "PREVIA_PRONTA", nome: "Prévia pronta", dica: "Demonstração revisada e vinculada" },
   { id: "CONTATADO", nome: "Contatado", dica: "Recebeu a primeira mensagem" },
   { id: "RESPONDEU", nome: "Respondeu", dica: "Uma pessoa respondeu" },
   { id: "FECHADO", nome: "Fechado", dica: "Pagou ou fechou negócio" },

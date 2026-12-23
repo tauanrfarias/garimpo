@@ -1,3 +1,4 @@
+import { demoAtual } from "@/lib/negocios";
 import { ArrowLeft, Bot, CheckCheck, ExternalLink, Mic, Pause, Play, Sparkles, Trash2, UserPlus } from "lucide-react";
 import Link from "next/link";
 
@@ -164,6 +165,7 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
               } satisfies MsgTela),
         )
     : [];
+  const demo=conversa?await demoAtual(conversa.id):null;
   const rascunho = conversa?.eventos.find((e) => e.tipo === "RASCUNHO_IA");
   const itensAvulsa: MsgTela[] = avulsa
     ? avulsa.mensagens.map((m) => ({ id: m.id, nossa: m.deMim, texto: m.texto, em: m.criadoEm, midia: m.midia, midiaUrl: urlMidia(m.midiaArquivo), transcricao: m.transcricao, automatica: m.automatica }))
@@ -251,7 +253,7 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
                   ))}
                 </fieldset>
                 <Campo rotulo="O que você vende e como a IA deve agir" dica="Preço, prazo, o que pode prometer, para onde levar a conversa. As skills ativas e a lista negra entram sozinhas.">
-                  <textarea name="instrucoes" rows={5} className="campo text-[14px]" defaultValue={agente.instrucoes} placeholder="Ex.: Faço site com agendamento para clínicas por R$ 1.200, no ar em 7 dias. Leve para uma ligação de 10 min. Não dê desconto." />
+                  <textarea name="instrucoes" rows={5} className="campo text-[14px]" defaultValue={agente.instrucoes} placeholder="Ex.: Faço site com agendamento para clínicas sob orçamento, no ar em 7 dias. Leve para uma ligação de 10 min. Não dê desconto." />
                 </Campo>
                 <Campo rotulo="Responder em áudio" dica={voz ? "Usa a voz ligada em Conexões → Voz." : "Conecte uma voz em Conexões → Voz (a grátis não pede chave)."}>
                   <select name="voz" defaultValue={agente.voz} disabled={!voz} className="campo">
@@ -387,7 +389,7 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
                 negocioId={conversa.id}
                 temIa={!!ia}
                 temVoz={!!voz}
-                sugestao={conversa.previas[0] ? `Ex.: Fiz uma prévia para vocês: ${conversa.previas[0].linkPublico || `${base}/p/${conversa.previas[0].slug}`}` : undefined}
+                sugestao={demo && !demo.local ? "Preparei uma demonstração para vocês. "+demo.url : undefined}
                 bloqueio={envio && !envio.pode && ["conversa_parada", "descartado", "sem_whatsapp", "modo_teste"].includes(envio.motivo ?? "") ? envio.mensagem : null}
               />
             </>

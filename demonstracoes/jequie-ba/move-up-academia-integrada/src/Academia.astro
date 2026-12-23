@@ -1,0 +1,92 @@
+---
+import { Image } from 'astro:assets'
+import Left from '@lucide/astro/icons/arrow-left'
+import Right from '@lucide/astro/icons/arrow-right'
+import Out from '@lucide/astro/icons/arrow-up-right'
+import barra from './barra.png'
+import sala from './sala.png'
+import pesos from './pesos.png'
+import cardio from './cardio.png'
+import alongar from './alongar.png'
+import inicio from './inicio.png'
+const { instagram, whats } = Astro.props
+const areas = [
+  {name:'Musculação',image:sala,alt:'Aparelho de leg press em uma sala de musculação',title:'Treino nos aparelhos',
+   body:'Na Move Up, o leg press é uma das opções para treinar pernas. Antes da primeira série, peça ao professor que mostre como ajustar o aparelho e onde ficam as travas.',
+   video:'DeuGwNqBuqY',link:'Ver o leg press da Move Up',ask:'Como funciona a orientação nos aparelhos de musculação?'},
+  {name:'Pesos livres',image:pesos,alt:'Mão pegando um halter no suporte',title:'Halteres, barras e bancos',
+   body:'Com um banco e halteres, o treino pode incluir o agachamento búlgaro. No vídeo da academia, o professor mostra como usar o banco como apoio. Leve suas dúvidas para o salão.',
+   video:'Df4_VOSR5zY',link:'Ver o búlgaro com a equipe',ask:'Quero treinar com pesos livres. Como posso conhecer essa área?'},
+  {name:'Cardio',image:cardio,alt:'Detalhe dos tênis de uma pessoa em movimento',title:'Espaço para o aeróbico',
+   body:'Quer fazer o aeróbico no mesmo dia da musculação? A unidade tem uma área de cardio. Conte à equipe quanto tempo você tem para treinar e pergunte como combinar os dois na sua rotina.',
+   ask:'Quais equipamentos de cardio estão disponíveis na unidade?'},
+  {name:'Funcional',image:alongar,alt:'Homem sentado no piso, alongando a perna',title:'Alongamento e funcional',
+   body:'A unidade conta com áreas de alongamento e treino funcional. Se a sua ficha inclui exercícios no chão ou com o peso do corpo, pergunte onde fazer a sequência e como adaptar os movimentos.',
+   ask:'Como posso usar os espaços de alongamento e treino funcional?'}
+]
+
+---
+<section class="wrap block-section" id="academia" aria-labelledby="estrutura">
+  <div class="story split">
+    <div class="reveal">
+      <div class="eyebrow">Move Up Academia Integrada</div>
+      <h2 id="estrutura">Musculação no<br/><em>Joaquim Romão</em></h2>
+      <p>Na Av. Lomanto Júnior, dá pra treinar antes do trabalho, na pausa do almoço ou no fim de semana. A Move Up reúne aparelhos de musculação, pesos livres e uma área de cardio no mesmo endereço.</p>
+      <p>Quer conhecer o jeito da equipe antes de ir? Na série <strong>Descomplica Move Up</strong>, os professores mostram exercícios do dia a dia, como a elevação pélvica com barra.</p>
+      <a class="line" href={instagram+'reel/DfAITvohwAT/'} target="_blank" rel="noopener">Assistir no Instagram <Out size={18}/></a>
+    </div>
+    <figure class="photo">
+      <Image src={barra} widths={[480,820,1200,1536]} sizes="(max-width:800px) 90vw, 45vw" format="webp" loading="lazy" alt="Atleta de costas segurando uma barra com anilhas, cena ilustrativa"/>
+      <figcaption>Imagem ilustrativa</figcaption>
+    </figure>
+  </div>
+  <div class="intro reveal">
+    <div><div class="eyebrow">Áreas de treino</div><h2>Explore <em>a estrutura</em></h2></div>
+    <p>As imagens são ilustrativas. Para ver os equipamentos da unidade em uso, confira os vídeos da equipe.</p>
+  </div>
+  <div class="tour" role="region" aria-label="Áreas de treino">
+    <div class="stage">
+      {areas.map(({name,image,alt,title,body,video,link,ask},i)=>
+        <article class="scene">
+          <figure class="photo">
+            <Image src={image} widths={[480,800,1120,1536]} sizes="(max-width: 800px) 92vw, 54vw" format="webp" alt={alt+' — imagem ilustrativa'} loading="lazy"/>
+            <figcaption>Imagem ilustrativa</figcaption>
+          </figure>
+          <div class="copy">
+            <div class="eyebrow">0{i+1} / 04 &nbsp; · &nbsp; {name}</div>
+            <h3>{title}</h3>
+            <p>{body}</p>
+            {video && <a class="line reel" href={instagram+'reel/'+video+'/'} target="_blank" rel="noopener">{link}<Out size={16}/></a>}
+            <a class="line ask" href={whats(ask)} data-topic={name}>Perguntar sobre {name.toLowerCase()} <Right size={18}/></a>
+          </div>
+        </article>
+      )}
+    </div>
+    <div class="controls" hidden>
+      <div class="thumbs" role="group" aria-label="Escolher área">
+        {areas.map(({name,image},i)=><button type="button" aria-pressed={i===0}>
+          <Image src={image} width={180} format="webp" alt="" loading="lazy"/><span>{name}</span>
+        </button>)}
+      </div>
+      <div class="arrows">
+        <button aria-label="Área anterior"><Left/></button>
+        <button aria-label="Próxima área"><Right/></button>
+      </div>
+    </div>
+    <span class="sr-only" aria-live="polite" id="announcement"></span>
+  </div>
+</section>
+<section id="comecar" class="start">
+  <figure class="photo"><Image src={inicio} widths={[480,800,1120,1536]} sizes="(max-width:800px) 100vw, 50vw" format="webp" loading="lazy" alt="Aluna e professor conversando na academia, cena ilustrativa"/><figcaption>Imagem ilustrativa</figcaption></figure>
+  <div class="steps reveal">
+    <div class="eyebrow">Seu primeiro dia</div>
+    <h2>Começar ou<br/><em>recomeçar?</em></h2>
+    <h3>É a sua primeira vez?</h3>
+    <p>Na recepção, diga que nunca fez musculação. Peça para conhecer o salão e descobrir com quem tirar dúvidas sobre os aparelhos.</p>
+    <h3>Já treinou antes?</h3>
+    <p>Se tiver uma ficha antiga, leve para a conversa. Conte há quanto tempo parou, do que gostava e quantos dias tem livres agora.</p>
+    <a href={whats('Como funciona o primeiro dia de treino?')} class="line" data-topic="Primeiro dia">Falar sobre o primeiro dia <Right size={18}/></a>
+  </div>
+</section>
+
+

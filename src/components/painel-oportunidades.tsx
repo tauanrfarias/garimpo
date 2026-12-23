@@ -22,7 +22,8 @@ import {
   type StatusOverride,
 } from "@/components/mapa-rastro";
 import type { BuscaResumo, Pista } from "@/lib/oportunidades";
-import { classificarSite, temSiteProprio } from "@/lib/site";
+import { RevisarSite } from "./revisar-site";
+import { estados, classificarSite, temSiteProprio } from "@/lib/site";
 
 const NOME_FONTE: Record<string, string> = { rastro: "Rastro", google_places: "Google Places", serper: "Serper", osm: "OpenStreetMap" };
 /** Pontos no mapa ao mesmo tempo: acima disso o navegador sofre. A lista mostra tudo. */
@@ -69,6 +70,7 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
   const [cidade, setCidade] = useState<string>("todas");
   const [texto, setTexto] = useState("");
   const [status, setStatus] = useState<Status>("todos");
+  const [estadoSite,setEstadoSite]=useState("");
   const [soQuentes, setSoQuentes] = useState(false);
   const [soSemSite, setSoSemSite] = useState(false);
   const [soCelular, setSoCelular] = useState(false);
@@ -132,7 +134,7 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
           endereco: p.endereco,
           nota: p.nota,
           totalAvaliacoes: p.totalAvaliacoes,
-          site: p.site,
+          site: p.site, revisao:p.revisao,
           telefone: p.telefone,
           linkMaps: p.linkMaps,
           categoria: p.categoria,
@@ -165,7 +167,8 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
       const st = statusTerritorial(etapaDe(l));
       if (status === "virgem" && st !== "virgem") return false;
       if (status === "esteira" && st === "virgem") return false;
-      if (soQuentes && !(ehQuente(l) || scoreOportunidade(l, pesoSite) >= 75)) return false;
+      if(estadoSite && (l.revisao?.estado??"pendente")!==estadoSite) return false;
+      if (soQuentes && !(ehQuente(l,pesoSite))) return false;
       if (soSemSite && temSiteProprio(l.site)) return false;
       if (soCelular && !temCelular(l.telefone)) return false;
       if (q && !`${l.nome} ${l.categoria ?? ""} ${l.endereco ?? ""} ${l.telefone ?? ""}`.toLowerCase().includes(q)) return false;
@@ -178,7 +181,7 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
     };
     return [...lista].sort((a, b) => chave[ordem](b) - chave[ordem](a));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todos, buscaId, cidade, status, soQuentes, soSemSite, soCelular, texto, ordem, statusOverrides, adicionados]);
+  }, [pesoSite,estadoSite,todos, buscaId, cidade, status, soQuentes, soSemSite, soCelular, texto, ordem, statusOverrides, adicionados]);
 
   const noMapa = useMemo(() => filtrados.filter((l) => l.latitude != null && l.longitude != null).slice(0, MAX_MAPA), [filtrados]);
   const comPin = useMemo(() => filtrados.filter((l) => l.latitude != null && l.longitude != null).length, [filtrados]);
@@ -187,15 +190,15 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
     let virgensQuentes = 0;
     let esteira = 0;
     let clientes = 0;
-    for (const l of todos) {
+    for (const l of filtrados) {
       const st = statusTerritorial(etapaDe(l));
-      if (st === "virgem" && (ehQuente(l) || scoreOportunidade(l, pesoSite) >= 75)) virgensQuentes++;
+      if (st === "virgem" && (ehQuente(l,pesoSite))) virgensQuentes++;
       else if (st === "cliente") clientes++;
       if (st !== "virgem") esteira++;
     }
     return { virgensQuentes, esteira, clientes };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todos, statusOverrides, adicionados]);
+  }, [filtrados, pesoSite, statusOverrides, adicionados]);
 
   function aoAdicionar(lugar: LugarBusca) {
     const l = lugar as LugarPista;
@@ -274,7 +277,7 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
   }
 
   // Página volta para a 1 sempre que um filtro muda (sem efeito: a chave dos filtros decide).
-  const chaveFiltro = [texto, cidade, status, ordem, soQuentes, soSemSite, soCelular, buscaId].join("|");
+  const chaveFiltro = [estadoSite,texto, cidade, status, ordem, soQuentes, soSemSite, soCelular, buscaId].join("|");
   const [pag, setPag] = useState({ chave: chaveFiltro, n: 0 });
   // Filtro mudou: grava a chave nova já na página 1 (senão, voltar ao filtro antigo ressuscitava a página antiga).
   if (pag.chave !== chaveFiltro) setPag({ chave: chaveFiltro, n: 0 });
@@ -307,11 +310,12 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
     requestAnimationFrame(() => miraRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   }
 
-  const temFiltro = !!texto || cidade !== "todas" || status !== "todos" || soQuentes || soSemSite || soCelular || buscaId !== "todas";
+  const temFiltro = !!estadoSite || !!texto || cidade !== "todas" || status !== "todos" || soQuentes || soSemSite || soCelular || buscaId !== "todas";
   function limparFiltros() {
     setTexto("");
     setCidade("todas");
     setStatus("todos");
+    setEstadoSite("");
     setSoQuentes(false);
     setSoSemSite(false);
     setSoCelular(false);
@@ -394,7 +398,7 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
   const buscaAtiva = buscaId !== "todas" ? buscaPorId.get(buscaId) : undefined;
 
   const placar_itens = [
-    ["lugares", total],
+    ["lugares", filtrados.length],
     ["buscas", buscas.length],
     [cidades.length === 1 ? "cidade" : "cidades", cidades.length],
     ["virgens quentes", placar.virgensQuentes],
@@ -523,6 +527,10 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
                 </option>
               ))}
             </Seletor>
+            <Seletor valor={estadoSite} aoMudar={setEstadoSite} rotulo="Revisão">
+              <option value="">Todas as revisões</option>
+              {Object.entries(estados).map(([v,n])=><option key={v} value={v}>{n}</option>)}
+            </Seletor>
             <Seletor valor={status} aoMudar={(v) => setStatus(v as Status)} rotulo="Situação">
               <option value="todos">Virgens e abordados</option>
               <option value="virgem">Só virgens</option>
@@ -533,7 +541,7 @@ export function PainelOportunidades({ pistas, buscas: buscasIniciais, total, cor
               <Flame className="h-3.5 w-3.5" /> Quentes
             </Chip>
             <Chip ativo={soSemSite} onClick={() => setSoSemSite((v) => !v)}>
-              <Globe className="h-3.5 w-3.5" /> Sem site
+              <Globe className="h-3.5 w-3.5" /> Sem página detectada
             </Chip>
             <Chip ativo={soCelular} onClick={() => setSoCelular((v) => !v)}>
               <Phone className="h-3.5 w-3.5" /> Celular
@@ -783,10 +791,10 @@ function CartaoPista({
 
       <div className="mt-2.5 flex flex-wrap gap-1.5">
         {rotulo && <span className={`selo font-semibold ${st === "cliente" || st === "respondeu" ? "selo-ok" : st === "abordado" ? "selo-alerta" : ""}`}>{rotulo}</span>}
-        <span className={`selo num ${score >= 78 ? "selo-ok" : ""}`}>{score}% chance</span>
+        <span className={`selo num ${ehQuente(lugar,pesoSite) ? "selo-ok" : ""}`}>{score}/100 de prioridade</span>
         {site.tipo === "nenhum" ? (
           <span className="selo selo-ok">
-            <Globe className="h-3 w-3" /> sem site
+            <Globe className="h-3 w-3" /> Sem página detectada
           </span>
         ) : (
           <a href={site.url} target="_blank" rel="noopener noreferrer" title={site.url} onClick={(e) => e.stopPropagation()} className={`selo max-w-full ${site.tipo === "social" ? "selo-ok" : ""}`}>
@@ -800,6 +808,7 @@ function CartaoPista({
         {p.vezes > 1 && <span className="selo num" title="Em quantas buscas apareceu">visto {p.vezes}×</span>}
       </div>
 
+      <RevisarSite key={p.revisao?.data??p.id} pista={p}/>
       <div className="mt-auto flex items-center gap-1.5 pt-3" onClick={(e) => e.stopPropagation()}>
         {feitoId ? (
           <Link href={`/negocios/${feitoId}`} className="btn btn-linha btn-sm">

@@ -46,7 +46,7 @@ export function TelaAcesso({ nomeSistema, titulo, sub, children }: { nomeSistema
                 <LogoMarca id="pix" tamanho={36} />
                 <div className="min-w-0 text-[13px] leading-tight">
                   <p className="font-semibold text-tinta">Pix recebido</p>
-                  <p className="num text-ok">+ R$ 497,00</p>
+                  <p className="num text-ok">Pagamento confirmado</p>
                 </div>
               </div>
             </div>

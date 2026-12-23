@@ -109,7 +109,7 @@ export function valoresDoNegocio(n: DadosNegocio): Record<string, string> {
     categoria: n.categoria ?? "",
     endereco: n.endereco ?? "",
     telefone: br ? `(${br[1]}) ${br[2]}-${br[3]}` : (n.telefone ?? ""),
-    whatsapp_link: fone ? `https://wa.me/${fone}` : "",
+    whatsapp_link: n.whatsapp && fone ? `https://wa.me/${fone}` : "",
     tel_link: fone ? `tel:+${fone}` : "",
     nota_numero: n.nota ? n.nota.toFixed(1) : "",
     nota: n.nota ? n.nota.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "",

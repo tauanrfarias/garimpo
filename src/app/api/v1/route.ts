@@ -19,7 +19,7 @@ export const GET = rota(async (req, quem) => {
     ],
     regras: [
       "Toda mensagem sai por POST /api/v1/conversas/enviar: ele aplica as travas e a lista negra. Erro 409 = não envie de outro jeito.",
-      "Valores de dinheiro sempre em centavos (R$ 497,00 = 49700).",
+      "Valores de dinheiro sempre em centavos conforme o valor acordado.",
       "Quem pede para parar tem a conversa parada sozinha. Nunca insista.",
     ],
     areas: Object.entries(AREAS).map(([id, descricao]) => ({

@@ -4,7 +4,7 @@ import { aleatorio } from "@/lib/cripto";
 import { configGeral, enderecoPublico } from "@/lib/config";
 import { db } from "@/lib/db";
 import { aplicarTrocas, preencher, valoresDoNegocio, type Troca } from "@/lib/modelos";
-import { avancarEtapa, registrarEvento, type Autor } from "@/lib/negocios";
+import { registrarEvento, type Autor } from "@/lib/negocios";
 
 const slugDe = (nome: string) =>
   nome
@@ -23,7 +23,7 @@ export async function gerarPrevia(negocioId: string, modeloId: string, valores: 
   ]);
   if (!n) throw new Error("Negócio não encontrado.");
   if (!m) throw new Error("Modelo não encontrado.");
-  const slug = `${slugDe(n.nome)}-${aleatorio(4).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "x"}`;
+  const slug = `${slugDe(n.nome)}-${aleatorio(24).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24) || "x"}`;
   const previa = await db.previa.create({
     data: {
       slug,
@@ -34,17 +34,6 @@ export async function gerarPrevia(negocioId: string, modeloId: string, valores: 
     },
   });
   await registrarEvento({ negocioId: n.id, ...autor, tipo: "PREVIA_GERADA", texto: `Prévia gerada com o modelo "${m.nome}"` });
-  await avancarEtapa(n.id, "PREVIA_PRONTA", autor);
-  // Cloudflare Pages com "publicar sozinho": a prévia já nasce no ar lá (falha não impede a prévia local).
-  try {
-    const cf = await import("@/lib/cloudflare-pages");
-    if ((await cf.configPages())?.automatico) {
-      const { link } = await cf.publicarPrevia(previa.id);
-      return { ...previa, linkPublico: link };
-    }
-  } catch (e) {
-    await registrarEvento({ negocioId: n.id, ...autor, tipo: "NOTA", texto: `Não publiquei a prévia no Cloudflare: ${e instanceof Error ? e.message : String(e)}` }).catch(() => null);
-  }
   return previa;
 }
 

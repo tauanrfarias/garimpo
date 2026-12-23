@@ -1,3 +1,4 @@
+import { aplicarRevisao, chaveRevisao, type Revisao } from "./site";
 import "server-only";
 
 import { ligarNaEsteira, migrarHistoricoAntigo } from "@/lib/achados";
@@ -13,6 +14,7 @@ export type Pista = {
   endereco: string | null;
   telefone: string | null;
   site: string | null;
+  revisao?: Revisao;
   nota: number | null;
   totalAvaliacoes: number | null;
   linkMaps: string | null;
@@ -69,6 +71,7 @@ export async function carregarOportunidades(filtro: { cidade?: string; buscaId?:
     : [];
   const porId = new Map(negocios.map((n) => [n.id, n]));
 
+  const revisoes=new Map((await db.config.findMany({where:{chave:{startsWith:"revisao-site:"}}})).map(r=>[r.chave,JSON.parse(r.valor) as Revisao]));
   const pistas: Pista[] = achados.map((a) => {
     const n = a.negocioId ? porId.get(a.negocioId) : undefined;
     return {
@@ -79,7 +82,7 @@ export async function carregarOportunidades(filtro: { cidade?: string; buscaId?:
       categoria: a.categoria,
       endereco: a.endereco,
       telefone: a.telefone,
-      site: a.site,
+      ...aplicarRevisao(a.site,revisoes.get(chaveRevisao(a.id))),
       nota: a.nota,
       totalAvaliacoes: a.avaliacoes,
       linkMaps: a.linkMaps,

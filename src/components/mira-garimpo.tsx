@@ -281,7 +281,7 @@ export function MiraGarimpo({
             </div>
             <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-tinta-2">
               <input type="checkbox" checked={semSite} onChange={(e) => setSemSite(e.target.checked)} className="h-4 w-4 accent-[var(--acao)]" />
-              Só quem não tem site
+              Só sem página detectada
             </label>
           </fieldset>
         </div>

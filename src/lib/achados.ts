@@ -1,3 +1,4 @@
+import { melhorSite, chaveRevisao, aplicarRevisao, temSiteProprio, type Revisao } from "./site";
 import "server-only";
 
 import { db } from "@/lib/db";
@@ -43,7 +44,7 @@ export function cidadeDoEndereco(endereco: string | null | undefined): string | 
 }
 
 /** Grava a busca e todos os lugares dela. Devolve o id da busca e quantos eram novos. */
-export async function guardarBusca(entrada: { termo: string; cidade: string; modo: "tipo" | "nome" | "raio"; autor?: string; resultado: ResultadoRastro }) {
+export async function guardarBusca(entrada: { semSite?:boolean; termo: string; cidade: string; modo: "tipo" | "nome" | "raio"; autor?: string; resultado: ResultadoRastro }) {
   const { resultado, cidade } = entrada;
   const agora = new Date();
   const busca = await db.busca.create({
@@ -58,6 +59,7 @@ export async function guardarBusca(entrada: { termo: string; cidade: string; mod
       autor: entrada.autor ?? null,
     },
   });
+  const aceitos:Lugar[]=[];
   let novos = 0;
   const vistos = new Set<string>();
   for (const [posicao, l] of resultado.lugares.entries()) {
@@ -65,6 +67,19 @@ export async function guardarBusca(entrada: { termo: string; cidade: string; mod
     // Busca em raio pega mais de uma cidade: cada lugar fica com a do próprio endereço.
     const cidadeLugar = entrada.modo === "raio" ? cidadeDoEndereco(l.endereco) ?? cidade : cidade;
     const ex = await achadoExistente(l, cidadeLugar);
+    const registro=ex && await db.config.findUnique({where:{chave:chaveRevisao(ex.id)}});
+    const revisao:Revisao|undefined=registro?JSON.parse(registro.valor):undefined;
+    const entradaSite=melhorSite(l.site);
+    const aplicado=aplicarRevisao(entradaSite,revisao);
+    const mudou=aplicado.revisao?.estado==="pendente" && revisao && revisao.estado!=="pendente";
+    const salvo=mudou ? melhorSite(entradaSite,ex?.site) : melhorSite(ex?.site,entradaSite);
+    if(mudou && registro) await db.config.updateMany({where:{chave:registro.chave,valor:registro.valor},data:{valor:JSON.stringify(aplicado.revisao)}});
+    Object.assign(l,aplicarRevisao(salvo,aplicado.revisao));
+    const ignorar=entrada.semSite && temSiteProprio(l.site);
+    if(ignorar){
+      if(ex && salvo!==ex.site) await db.achado.update({where:{id:ex.id},data:{site:salvo}});
+      continue;
+    }
     let id: string;
     if (ex) {
       id = ex.id;
@@ -77,7 +92,7 @@ export async function guardarBusca(entrada: { termo: string; cidade: string; mod
           categoria: ex.categoria ?? l.categoria,
           endereco: ex.endereco ?? l.endereco,
           telefone: ex.telefone ?? l.telefone,
-          site: l.site ?? ex.site,
+          site: salvo,
           nota: l.nota ?? ex.nota,
           avaliacoes: l.totalAvaliacoes ?? ex.avaliacoes,
           linkMaps: ex.linkMaps?.includes("/maps/place/") ? ex.linkMaps : l.linkMaps ?? ex.linkMaps,
@@ -99,7 +114,7 @@ export async function guardarBusca(entrada: { termo: string; cidade: string; mod
           categoria: l.categoria,
           endereco: l.endereco,
           telefone: l.telefone,
-          site: l.site,
+          site: salvo,
           nota: l.nota,
           avaliacoes: l.totalAvaliacoes,
           linkMaps: l.linkMaps,
@@ -112,10 +127,12 @@ export async function guardarBusca(entrada: { termo: string; cidade: string; mod
       });
       id = criado.id;
     }
+    aceitos.push(l);
     vistos.add(id);
     await db.buscaAchado.create({ data: { buscaId: busca.id, achadoId: id, posicao } });
   }
-  await db.busca.update({ where: { id: busca.id }, data: { novos } });
+  resultado.lugares=aceitos;
+  await db.busca.update({ where: { id: busca.id }, data: { novos,encontrados:aceitos.length } });
   await ligarNaEsteira();
   return { buscaId: busca.id, novos };
 }
@@ -178,6 +195,7 @@ export async function apagarBuscaDaMemoria(id: string) {
   if (!ids.length) return;
   await db.achado.deleteMany({ where: { id: { in: ids }, negocioId: null, buscas: { none: {} } } });
   for (const achadoId of ids) {
+    if(!await db.achado.findUnique({where:{id:achadoId}})) await db.config.deleteMany({where:{chave:chaveRevisao(achadoId)}});
     const vezes = await db.buscaAchado.count({ where: { achadoId } });
     if (vezes) await db.achado.update({ where: { id: achadoId }, data: { vezes } }).catch(() => null);
   }

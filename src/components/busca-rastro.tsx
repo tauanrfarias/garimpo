@@ -10,6 +10,7 @@ import { CampoCidade } from "@/components/campo-cidade";
 import { IconeFonte } from "@/components/fontes-rastro";
 import { Mascote } from "@/components/mascote";
 import type { Lugar } from "@/lib/rastro";
+import { ehQuente, scoreOportunidade, temCelular, type Peso } from "@/lib/prioridade";
 import { classificarSite, temSiteProprio } from "@/lib/site";
 
 const NOME_FONTE: Record<string, string> = { rastro: "Rastro", google_places: "Google Places", serper: "Serper", osm: "OpenStreetMap" };
@@ -47,7 +48,7 @@ function Carregando() {
   );
 }
 
-export function BuscaRastro() {
+export function BuscaRastro({peso}:{peso:Peso}) {
   const [estado, buscar] = useActionState(buscarNoRastro, null);
   const [modo, setModo] = useState<"tipo" | "nome">("tipo");
   const [cidade, setCidade] = useState("");
@@ -98,7 +99,7 @@ export function BuscaRastro() {
               <span className={`absolute left-0 top-[2px] h-4 w-4 rounded-full shadow-sm transition-transform ${semSite ? "translate-x-[18px] bg-[var(--acao-texto)]" : "translate-x-[2px] bg-white"}`} />
             </span>
             <Globe className="h-3.5 w-3.5" />
-            Só sem site
+            Só sem página detectada
           </button>
         )}
         {modo === "tipo" && (
@@ -133,7 +134,7 @@ export function BuscaRastro() {
       {estado?.lugares && estado.lugares.length > 0 && (
         <>
           <p className="mb-4 mt-10 text-[14px] text-tinta-3">
-            <b className="font-semibold text-tinta">{estado.lugares.length}</b> {estado.lugares.length === 1 ? "lugar" : "lugares"} · {estado.lugares.filter((l) => !temSiteProprio(l.site)).length} sem site próprio
+            <b className="font-semibold text-tinta">{estado.lugares.length}</b> {estado.lugares.length === 1 ? "lugar" : "lugares"} · {estado.lugares.filter((l) => !temSiteProprio(l.site)).length} sem página detectada
             {estado.fontes && estado.fontes.length > 0 && (
               <>
                 {" "}· de{" "}
@@ -157,8 +158,8 @@ export function BuscaRastro() {
             ) : null}
           </p>
           <ul className="escalonado grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {estado.lugares.map((l) => (
-              <Cartao key={l.placeId ?? l.nome} lugar={l} cidade={cidade} />
+            {[...estado.lugares].sort((a,b)=>scoreOportunidade(b,peso)-scoreOportunidade(a,peso)).map((l) => (
+              <Cartao peso={peso} key={l.placeId ?? l.nome} lugar={l} cidade={cidade} />
             ))}
           </ul>
         </>
@@ -167,12 +168,12 @@ export function BuscaRastro() {
   );
 }
 
-function Cartao({ lugar, cidade }: { lugar: Lugar & { jaTem: boolean }; cidade: string }) {
+function Cartao({ lugar, cidade,peso }: { peso:Peso; lugar: Lugar & { jaTem: boolean }; cidade: string }) {
   const [rodando, iniciar] = useTransition();
   const [feito, setFeito] = useState<{ id: string } | null>(null);
-  const celular = !!lugar.telefone && /9\d{4}[-\s]?\d{4}/.test(lugar.telefone);
+  const celular=temCelular(lugar.telefone);
   const site = classificarSite(lugar.site);
-  const quente = site.tipo !== "proprio" && (lugar.nota ?? 0) >= 4.5 && celular;
+  const quente=ehQuente(lugar,peso);
   return (
     <li className={`caixa caixa-viva flex flex-col p-5 ${quente ? "border-acao/50" : ""}`}>
       <div className="flex items-start justify-between gap-3">
@@ -189,10 +190,10 @@ function Cartao({ lugar, cidade }: { lugar: Lugar & { jaTem: boolean }; cidade: 
       </div>
       {lugar.endereco && <p className="mt-3 line-clamp-2 text-[13px] text-tinta-2">{lugar.endereco}</p>}
       <div className="mt-4 flex flex-wrap gap-1.5">
-        {quente && <span className="selo selo-acao">alvo quente</span>}
+        <span className="selo">{scoreOportunidade(lugar,peso)}/100 de prioridade</span>{quente && <span className="selo selo-acao">alvo quente</span>}
         {site.tipo === "nenhum" ? (
           <span className="selo selo-ok">
-            <Globe className="h-3 w-3" /> sem site
+            <Globe className="h-3 w-3" /> Sem página detectada
           </span>
         ) : (
           <a href={site.url} target="_blank" rel="noopener noreferrer" title={site.url} className={`selo max-w-full ${site.tipo === "social" ? "selo-ok" : ""}`}>

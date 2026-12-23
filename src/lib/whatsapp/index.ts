@@ -1,4 +1,5 @@
 import "server-only";
+import { db } from "@/lib/db";
 
 import { ativo, type Valores } from "@/lib/config";
 import { variantes } from "@/lib/telefone";
@@ -236,17 +237,23 @@ function zapi(v: Valores): ClienteWhatsapp {
 
 const FABRICAS: Record<string, (v: Valores) => ClienteWhatsapp> = { baileys, evolution, meta, zapi };
 
+async function bloquearLegado(): Promise<never> {
+  const stop = await db.config.findUnique({where:{chave:"comercial:stop"}});
+  if (stop?.valor === "true") throw new WhatsappIndisponivel("Envios interrompidos por emergência.");
+  throw new WhatsappIndisponivel("Envio legado bloqueado até validação da política comercial.");
+}
+
 export function clienteDe(provedor: string, v: Valores): ClienteWhatsapp {
   const f = FABRICAS[provedor];
   if (!f) throw new Error(`Provedor de WhatsApp desconhecido: ${provedor}`);
-  return f(v);
+  return { ...f(v), enviar: bloquearLegado, enviarAudio: bloquearLegado };
 }
 
 /** O cliente do provedor ligado em Conexões; null se nenhum está ligado. */
 export async function whatsapp(): Promise<ClienteWhatsapp | null> {
   const a = await ativo("whatsapp");
   if (!a) return null;
-  return FABRICAS[a.id]?.(a.valores) ?? null;
+  return clienteDe(a.id,a.valores);
 }
 
 export async function situacaoWhatsapp(): Promise<Situacao> {

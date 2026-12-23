@@ -10,10 +10,12 @@ import { salvarConversa } from "@/lib/config";
 import { EnvioBloqueado, enviarMensagem } from "@/lib/conversa";
 import { db } from "@/lib/db";
 import { ehEtapa, ehMotivo } from "@/lib/etapas";
-import { criarNegocio, moverEtapa, registrarEvento } from "@/lib/negocios";
+import { linkDemo, avisoDemo } from "@/lib/demonstracao";
+import { demoAtual, avancarEtapa, criarNegocio, moverEtapa, registrarEvento } from "@/lib/negocios";
 import { gerarPrevia } from "@/lib/previas";
 import { apagarBuscaDaMemoria, guardarBusca, ligarAchado } from "@/lib/achados";
 import { buscarPorNome, buscarPorTipo, FONTES_RASTRO, NOME_FONTE, type Lugar, type ProvedorRastroId, type ResultadoRastro } from "@/lib/rastro";
+import { temCelular } from "@/lib/prioridade";
 import { temSiteProprio } from "@/lib/site";
 import { exigirUsuario } from "@/lib/sessao";
 import { normalizarNumero } from "@/lib/telefone";
@@ -77,7 +79,7 @@ export async function buscarNoRastro(_: ResultadoBusca, f: FormData): Promise<Re
     if (memoria) revalidatePath("/oportunidades");
     let lugares = res.lugares;
     if (semSite) lugares = lugares.filter((l) => !temSiteProprio(l.site));
-    if (soCelular) lugares = lugares.filter((l) => !!l.telefone && /9\d{4}[-\s]?\d{4}/.test(l.telefone));
+    if (soCelular) lugares = lugares.filter(l=>temCelular(l.telefone));
     if (notaMin > 0) lugares = lugares.filter((l) => (l.nota ?? 0) >= notaMin);
     if (minAvaliacoes > 0) lugares = lugares.filter((l) => (l.totalAvaliacoes ?? 0) >= minAvaliacoes);
     lugares = lugares.slice(0, limite);
@@ -140,7 +142,7 @@ export async function garimparAoRedor(p: PedidoRaio): Promise<ResultadoRaio> {
   try {
     const ja = await db.negocio.findMany({ where: { placeId: { not: null } }, select: { placeId: true }, take: 20, orderBy: { criadoEm: "desc" } });
     const res = await buscarPorTipo(termo, cidade, limite, ja.map((x) => x.placeId!), { semSite: !!p.semSite, perto: { lat, lng, raioKm } });
-    const memoria = res.lugares.length ? await guardarBusca({ termo, cidade: `${raioKm} km de ${origem}`, modo: "raio", autor: u.nome, resultado: res }) : null;
+    const memoria = res.lugares.length ? await guardarBusca({ termo, cidade: `${raioKm} km de ${origem}`, modo: "raio", semSite:!!p.semSite, autor: u.nome, resultado: res }) : null;
     const avisos = Object.entries(res.erros).map(([f, e]) => `${NOME_FONTE[f] ?? f} falhou: ${e}`);
     if (res.parcial) avisos.push("O Rastro passou do tempo: veio só o que deu para pegar.");
     revalidatePath("/oportunidades");
@@ -165,7 +167,7 @@ export async function adicionarLugar(lugar: Lugar, cidade: string): Promise<Resu
     {
       nome: lugar.nome,
       telefone: lugar.telefone,
-      whatsapp: normalizarNumero(lugar.telefone),
+      whatsapp: null,
       cidade,
       categoria: lugar.categoria,
       endereco: lugar.endereco,
@@ -212,7 +214,7 @@ export async function marcarStatusNoMapa(
       {
         nome: lugar.nome,
         telefone: lugar.telefone,
-        whatsapp: normalizarNumero(lugar.telefone),
+        whatsapp: null,
         cidade,
         categoria: lugar.categoria,
         endereco: lugar.endereco,
@@ -308,10 +310,23 @@ export async function editarNegocio(id: string, _: Resultado, f: FormData): Prom
   return { ok: true, mensagem: "Salvo." };
 }
 
+export async function vincularDemo(id:string,_:Resultado,f:FormData):Promise<Resultado>{
+  const autor=await eu();
+  const d=linkDemo(texto(f,"url"));
+  if (!d || f.get("revisada")!=="on") return {ok:false,mensagem:"Confirme a revisão e use HTTPS ou HTTP local sem credenciais."};
+  await db.$transaction(async tx=>{
+    await registrarEvento({negocioId:id,tipo:"DEMONSTRACAO",texto:d.url,...autor},tx);
+    await avancarEtapa(id,"PREVIA_PRONTA",autor,tx);
+  });
+  for(const rota of ["/","/negocios/"+id,"/esteira","/previas","/conversas","/comercial"]) revalidatePath(rota);
+  return {ok:true,mensagem:d.local?"Local. Não envie ao cliente.":"Demonstração vinculada."};
+}
+
 export async function mudarEtapa(id: string, _: Resultado, f: FormData): Promise<Resultado> {
   const autor = await eu();
   const etapa = texto(f, "etapa");
   if (!ehEtapa(etapa)) return { ok: false, mensagem: "Etapa inválida." };
+  if(etapa==="PREVIA_PRONTA" && !await demoAtual(id)) return {ok:false,mensagem:avisoDemo};
   const motivo = texto(f, "motivo");
   const valor = texto(f, "valor");
   const centavos = valor ? Math.round(Number(valor.replace(/\./g, "").replace(",", ".")) * 100) : undefined;
@@ -325,7 +340,7 @@ export async function mudarEtapa(id: string, _: Resultado, f: FormData): Promise
 /** Arrastar na esteira. */
 export async function moverCartao(id: string, etapa: string) {
   const autor = await eu();
-  if (!ehEtapa(etapa)) return;
+  if (!ehEtapa(etapa) || (etapa==="PREVIA_PRONTA" && !await demoAtual(id))) return;
   await moverEtapa(id, etapa, autor, etapa === "DESCARTADO" ? { motivo: "outro" } : {});
   revalidatePath("/esteira");
 }

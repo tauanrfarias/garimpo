@@ -1,0 +1,179 @@
+---
+import { Image } from 'astro:assets'
+import azul from '../azul.webp'
+import sala from '../ar.webp'
+import '../style.css'
+
+const nome = 'RG Ar Condicionado e Eletricidade em Geral'
+const titulo = 'Ar-condicionado e elétrica em Campinas, SP | RG'
+const descricao = 'Instalação e manutenção de ar-condicionado e serviços elétricos em Campinas. Consulte a RG pelo WhatsApp para pedir um orçamento.'
+const instagram = 'https://www.instagram.com/rg_eletricidadeearcondicionado/'
+const link = (assunto:string) => 'https://wa.me/5519982836813?text='+encodeURIComponent('Olá, RG! Gostaria de pedir um orçamento '+assunto+'. Quais informações devo enviar?')
+const geral = link('para um imóvel em Campinas')
+const servicos = [
+  ['Instalação','de ar-condicionado','Quer instalar um split? Informe o tamanho do ambiente, o andar e se já tem o aparelho. Uma foto da parede ajuda a explicar onde ele ficará.', 'para instalação de ar-condicionado','M2 5Q2 3 4 3H20Q22 3 22 5V12Q22 14 20 14H4Q2 14 2 12ZM5 14V10H19V14M8 17Q8 20 5 21M12 17V22M16 17Q16 20 19 21'],
+  ['Manutenção','de ar-condicionado','O aparelho pinga, faz barulho ou deixou de gelar? Diga quando o problema começou e, se souber, informe a marca e o modelo.', 'para manutenção de ar-condicionado','M21 6A6 6 0 0 1 14 14L7 21A3 3 0 0 1 3 17L10 10A6 6 0 0 1 18 3L14 7L17 10Z'],
+  ['Elétrica','em geral','Precisa de um ponto de energia ou de uma avaliação do quadro elétrico? Descreva o que vai ligar e em qual cômodo.', 'para um serviço elétrico','M14 2L4 14H11L10 22L20 9H13Z']
+]
+const maps = 'https://www.google.com/maps/search/?api=1&query=RG%20ar%20condicionado%20e%20eletricidade%20em%20geral&query_place_id=ChIJrXCBHAzJyJQRNj8KganeV-s'
+const partes = [
+ ['Unidade interna','Mostre a parede inteira, incluindo teto, portas e móveis próximos. Assim a RG consegue entender o espaço disponível.'],
+ ['Tubulação','Indique a distância aproximada entre as duas unidades e se o imóvel já tem infraestrutura para o split.'],
+ ['Unidade externa','Conte se há varanda ou área técnica e como é o acesso. Em condomínio, consulte as regras da fachada.']
+]
+const sinais = [
+ ['Não gela como antes','Informe a temperatura selecionada e quanto tempo o aparelho ficou ligado.', 'para avaliar um ar-condicionado que não está gelando como antes'],
+ ['Está pingando','Diga onde a água aparece e se isso acontece durante o uso ou depois de desligar.', 'para avaliar um ar-condicionado que está pingando'],
+ ['Faz um barulho diferente','Descreva o som e se ele vem de dentro ou de fora do imóvel.', 'para avaliar um ruído no ar-condicionado']
+]
+const duvidas = [
+  ['A RG atende fora de Campinas?', 'Sim. A RG atende no estado de São Paulo. Informe a cidade e o bairro para confirmar as condições de deslocamento.'],
+  ['Preciso comprar o ar-condicionado antes de pedir um orçamento?', 'Você pode começar a conversa com as medidas do cômodo e uma foto do ambiente. Se já escolheu um modelo, inclua a capacidade em BTUs.'],
+  ['O que devo conferir no orçamento?', 'Pergunte se o valor inclui materiais, mão de obra e deslocamento. Para um split, confira também a tubulação, o dreno e o ponto elétrico.'],
+  ['Posso pagar com cartão?', 'Sim, a RG aceita cartões. Confirme as bandeiras e as condições de pagamento ao solicitar o orçamento.']
+]
+const empresa = {
+  '@context':'https://schema.org','@type':['HVACBusiness','Electrician'],name:nome,
+  telephone:'+5519981537906',sameAs:[instagram],url:Astro.site?.href,
+  address:{'@type':'PostalAddress',addressLocality:'Campinas',addressRegion:'SP',addressCountry:'BR'},
+  areaServed:['Campinas, SP','Estado de São Paulo'],openingHours:['Mo-Fr 08:00-17:00','Sa 08:00-14:00'],
+  makesOffer:servicos.map(([a,b])=>({'@type':'Offer',itemOffered:{'@type':'Service',name:a+' '+b}}))
+}
+---
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{titulo}</title>
+  <meta name="description" content={descricao}/>
+  <meta property="og:title" content={titulo}/>
+  <meta property="og:description" content={descricao}/>
+  <meta property="og:locale" content="pt_BR"/>
+  <meta name="robots" content={Astro.site?'index,follow':'noindex,nofollow,noarchive'}/>
+  {Astro.site && <><link rel="canonical" href={Astro.site.href}/><meta property="og:url" content={Astro.site.href}/></>}
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(empresa)}></script>
+</head>
+<body>
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+  <symbol id="wa" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 17.6A10 10 0 1 1 7 20.65L2 22Z"/>
+    <path fill="currentColor" d="M8 6.5Q9 6 9.6 7.3L10.5 9.5Q10.7 10 9.6 11Q10.8 13.5 13.5 14.5L14.7 13.1Q15 12.8 17.8 14.3C18.7 15 17 18.1 14.5 17.4C10 16.3 6.1 11.6 6.8 8.5Q7 7 8 6.5"/>
+  </symbol>
+</svg>
+<header class="barra flex items-center justify-between">
+      <a href="#inicio" class="marca flex items-center" aria-label={nome}>
+        <svg width="44" height="44" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+          {[0,60,120,180,240,300].map(a=><path transform={'rotate('+a+' 24 24)'} d="M24 21C15 15 14 4 24 1L31 3Q21 8 24 21"/>)}
+        </svg>RG
+      </a>
+      <button class="menu" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav" class="flex gap-9"><a href="#servicos">Serviços</a><a href="#split">Guia do split</a><a href="#pedido">Orçamento</a><a href="#duvidas">Dúvidas</a><a href="#contato">Contato</a></nav>
+      <a class="fone flex items-center gap-2" href="tel:+5519981537906"><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3H8L10 8L7 11Q9 15 13 17L16 14L21 16V20Q21 23 14 21Q5 18 3 9Q1 3 4 3Z"/></svg>(19) 98153-7906</a>
+    </header>
+<main>
+<section class="hero" id="inicio">
+  <Image class="fundo" src={azul} widths={[640,960,1280,1536]} sizes="(max-width: 760px) 100vw, 74vw" alt="Split branco em parede azul-petróleo ao lado da janela" loading="eager" fetchpriority="high"/>
+  <div class="wrap relative flex flex-col h-full">
+    
+    <div class="intro my-auto">
+      <p class="tag flex items-center gap-2"><svg width="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22Q4 14 4 10A8 8 0 1 1 20 10Q20 14 12 22Z"/><circle cx="12" cy="10" r="3"/></svg>Campinas, SP</p>
+      <h1>Ar-condicionado<br/>e <em>elétrica.</em></h1>
+      <p class="lead">Instalação e manutenção de ar-condicionado e serviços elétricos em Campinas e no estado de São Paulo.</p>
+      <a class="cta" href={geral}><svg width="23" height="23" aria-hidden="true"><use href="#wa"/></svg>Pedir orçamento no WhatsApp</a>
+    </div>
+    <small class="credit">Imagem ilustrativa</small>
+    <div class="atalhos grid grid-cols-3">
+      {servicos.map(([nome,, , ,icone],i)=><a href={'#s'+i} class="flex items-center">
+        <svg width="32" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.45" fill="none" aria-hidden="true"><path d={icone}/></svg>
+        <span class="linha">{nome}<span aria-hidden="true">↘</span></span>
+      </a>)}
+    </div>
+  </div>
+</section>
+<section id="servicos" class="wrap bloco grid md:grid-cols-2">
+  <div><p class="tag">Serviços</p><h2>O que você precisa?</h2>
+    <figure><Image src={sala} widths={[360,640,900,1122]} sizes="(max-width: 760px) 90vw, 40vw" alt="Ar-condicionado instalado sobre o sofá de uma sala iluminada"/><figcaption>Ambiente ilustrativo</figcaption></figure>
+  </div>
+  <div>{servicos.map(([nome,tipo,texto,assunto],i)=><article id={'s'+i}>
+    <h3>{nome} {tipo}</h3><p>{texto}</p>
+    <a class="linha" href={link(assunto)} aria-label={'Pedir orçamento de '+nome.toLowerCase()+' no WhatsApp'}>Pedir orçamento <span aria-hidden="true">↗</span></a>
+  </article>)}</div>
+</section>
+<section id="split" class="escuro">
+ <div class="wrap bloco grid md:grid-cols-2 items-center">
+  <div><p class="tag">Planeje a instalação</p><h2>Onde fica cada <em>parte do split?</em></h2>
+   <p class="apoio">Antes de escolher a parede, pense também no espaço do lado de fora. Explore o desenho para saber o que mostrar à RG.</p>
+   <div class="partes">{partes.map(([titulo,texto],i)=><details name="split" open={i===0}>
+    <summary><b>0{i+1}</b>{titulo}</summary><p>{texto}</p>
+   </details>)}</div>
+  </div>
+  <figure class="planta">
+   <svg viewBox="0 0 420 345" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" role="img" aria-label="Corte de uma sala com split acima do sofá, tubulação pela parede e unidade externa">
+    <path d="M10 315H410M20 315V32H280V315M268 32V315M20 44H268M35 307V233Q35 220 48 220H207Q220 220 220 233V307M48 307H207V269H48ZM48 269V251H35M207 269V251H220M127 220V269M50 307V315M205 307V315M307 311V289H393V311" opacity=".6"/>
+    <g><rect x="68" y="78" width="126" height="48" rx="6"/><path d="M78 126V113H184V126M78 119H184M169 90H181M103 136Q103 149 92 155M130 136V159M157 136Q157 149 168 155"/></g>
+    <g><path d="M194 99H288Q301 99 301 112V245H311M194 108H285Q292 108 292 115V256H311"/></g>
+    <g><rect x="311" y="222" width="86" height="67" rx="4"/><circle cx="345" cy="255" r="27"/><circle cx="345" cy="255" r="5"/>{[0,90,180,270].map(a=><path transform={'rotate('+a+' 345 255)'} d="M345 250Q362 231 340 234Q334 237 345 250Z"/>)}<path d="M380 235H390M380 241H390M380 247H390"/></g>
+   </svg>
+   {partes.map(([titulo],i)=><button type="button" aria-label={titulo} aria-pressed={i===0}>0{i+1}</button>)}
+   <figcaption>Esquema ilustrativo · Sem escala</figcaption>
+  </figure>
+ </div>
+</section>
+<section id="sinais" class="wrap bloco grid md:grid-cols-2">
+ <div><p class="tag">Manutenção</p><h2>O que mudou no seu ar?</h2><p class="apoio">Escolha o sinal que você percebeu para começar a conversa. A causa precisa de avaliação técnica.</p></div>
+ <div class="sinais">{sinais.map(([titulo,texto,tema],i)=><details name="sinal" open={i===0}><summary>{titulo}</summary><p>{texto}</p><a class="linha" href={link(tema)}>Relatar no WhatsApp <span aria-hidden="true">↗</span></a></details>)}</div>
+</section>
+<section id="eletrica"><div class="wrap bloco grid md:grid-cols-2">
+ <div><p class="tag">Elétrica em geral</p><h2>Um ponto novo ou uma revisão?</h2>
+ <a class="linha" href={link(servicos[2][3])}>Consultar a RG <span aria-hidden="true">↗</span></a></div>
+ <div><article><h3>Para ligar um aparelho novo</h3><p>Informe o cômodo e o equipamento. Se tiver a ficha do produto, compartilhe a tensão e a potência indicadas pelo fabricante.</p></article>
+ <article><h3>Para avaliar o quadro</h3><p>Se o disjuntor desarma, conte quais aparelhos estavam ligados e se faltou energia em um cômodo ou na casa toda. Não é preciso abrir o quadro.</p></article></div>
+</div></section>
+<section id="pedido" class="wrap bloco grid md:grid-cols-2">
+ <div><p class="tag">Pedido de orçamento</p><h2>O que já tem em mãos?</h2><noscript><p class="apoio">Se possível, reúna estes dados para pedir seu orçamento.</p></noscript><p class="apoio instrucoes">Marque os itens disponíveis para montar seu pedido. Você pode completar os detalhes no WhatsApp.</p></div>
+ <div><fieldset><legend class="sr-only">Dados disponíveis para o orçamento</legend>
+ {['Cidade e bairro do imóvel','Medidas do ambiente','Foto do local','Modelo do equipamento'].map(t=><label><input type="checkbox" value={t}/>{t}</label>)}
+ </fieldset><p class="resumo" aria-live="polite"></p>
+ <a class="cta" href={geral}><svg width="23" height="23" aria-hidden="true"><use href="#wa"/></svg>Pedir orçamento no WhatsApp</a></div>
+</section>
+<section id="duvidas"><div class="wrap bloco grid md:grid-cols-2">
+  <div><p class="tag">Dúvidas frequentes</p><h2>Antes de contratar</h2></div>
+  <div>{duvidas.map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}</div>
+</div></section>
+<section id="contato" class="wrap bloco grid md:grid-cols-2">
+ <div><p class="tag">Atendimento em São Paulo</p><h2>Campinas, SP</h2>
+ <a class="linha" href={maps}>Jardim Miranda no Google Maps <span aria-hidden="true">↗</span></a>
+ <p class="apoio">Para consultar o atendimento no seu bairro, informe a cidade e o tipo de serviço pelo WhatsApp.</p>
+ <a href={geral} class="cta"><svg width="23" height="23" aria-hidden="true"><use href="#wa"/></svg>Falar com a RG no WhatsApp</a></div>
+ <div class="horas"><h3>Horário de atendimento</h3>
+ {['Segunda a sexta','Sábado','Domingo'].map((dia,i)=><div>{dia}<strong>{['8h às 17h','8h às 14h','Fechado'][i]}</strong></div>)}<p>Consulte os horários em feriados.</p></div>
+</section>
+</main>
+<footer><div class="wrap bloco grid md:grid-cols-2">
+  <div><p class="tag">Campinas, SP</p><h2>{nome}</h2>
+    <a class="cta" href={geral}><svg width="23" height="23" aria-hidden="true"><use href="#wa"/></svg>WhatsApp (19) 98283-6813</a>
+  </div>
+  <div class="flex flex-col items-start justify-center gap-3">
+    <a class="linha" href={maps}>Google Maps <span aria-hidden="true">↗</span></a>
+    <a href="tel:+5519981537906">Telefone (19) 98153-7906</a>
+    <a class="linha" href={instagram}>Instagram da RG <span aria-hidden="true">↗</span></a>
+  </div>
+</div></footer>
+<script>
+  import "../interacao"
+  import gsap from 'gsap'
+  import {ScrollTrigger} from 'gsap/ScrollTrigger'
+  gsap.registerPlugin(ScrollTrigger)
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)',()=>{
+    gsap.from('.intro > *',{y:14,opacity:.7,stagger:.065,duration:.55,ease:'power2.out',clearProps:'transform,opacity'})
+    document.querySelectorAll('article,figure,section h2').forEach(el=>gsap.from(el,{
+      y:18,duration:.55,ease:'power2.out',clearProps:'transform',
+      scrollTrigger:{trigger:el,start:'top 94%',once:true}
+    }))
+  })
+</script>
+</body>
+</html>
+
+
+

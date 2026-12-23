@@ -1,9 +1,12 @@
+import { overpass, testarOverpass, cobertura, FalhaOverpass } from "./overpass";
+import { melhorSite, type Revisao } from "./site";
 import "server-only";
 
 import { integracao } from "@/lib/config";
 
 /** Lugar normalizado retornado por qualquer provedor do Rastro. */
 export type Lugar = {
+  revisao?: Revisao;
   placeId: string | null;
   nome: string;
   endereco: string | null;
@@ -263,17 +266,10 @@ async function buscarOsm(termo: string, cidade: string, limite: number, excluir:
     : [`nwr["name"~"${rx}",i](${box});`];
 
   const query = `[out:json][timeout:25];(${clausulas.join("")});out center ${Math.min(80, Math.max(25, (limite + excl.size) * 2))};`;
-  const endpoint = (servidorCustom || "https://overpass-api.de/api/interpreter").trim();
-
-  const r = await fetch(endpoint, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8", "user-agent": "Garimpo/0.2" },
-    body: `data=${encodeURIComponent(query)}`,
-    signal: AbortSignal.timeout(30_000),
-    cache: "no-store",
+  const dados = await overpass<OverpassEl>(query,servidorCustom).catch(e=>{
+    if(e instanceof FalhaOverpass) throw new RastroErro(e.status===429?"osm_limite":"osm_erro",e.message,e.status);
+    throw e;
   });
-  if (!r.ok) throw new RastroErro("osm_erro", `OpenStreetMap Overpass respondeu ${r.status}. Tente de novo em alguns segundos.`, r.status === 429 ? 429 : 502);
-  const dados = (await r.json().catch(() => ({}))) as { elements?: OverpassEl[] };
 
   const vistos = new Set<string>();
   const lugares: Lugar[] = [];
@@ -429,7 +425,7 @@ export function fundirLugar(a: Lugar, b: Lugar): Lugar {
     endereco: a.endereco ?? b.endereco,
     nota: a.nota ?? b.nota,
     totalAvaliacoes: Math.max(a.totalAvaliacoes ?? 0, b.totalAvaliacoes ?? 0) || (a.totalAvaliacoes ?? b.totalAvaliacoes),
-    site: a.site ?? b.site,
+    site: melhorSite(a.site,b.site),
     telefone: a.telefone ?? b.telefone,
     linkMaps: a.linkMaps?.includes("/maps/place/") ? a.linkMaps : b.linkMaps?.includes("/maps/place/") ? b.linkMaps : a.linkMaps ?? b.linkMaps,
     categoria: a.categoria ?? b.categoria,
@@ -508,14 +504,10 @@ export async function testarProvedorRastro(provedor: string, valores: Record<str
     return { ok: true, mensagem: `Serper conectado (${lugares.length} teste encontrado).` };
   }
   if (provedor === "osm") {
-    const endpoint = String(valores.servidor ?? "").trim() || "https://overpass-api.de/api/interpreter";
-    const r = await fetch(endpoint, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: "data=[out:json][timeout:5];node(1);out;",
-      signal: AbortSignal.timeout(8_000),
-    });
-    return r.ok ? { ok: true, mensagem: "OpenStreetMap (Overpass) acessível e pronto." } : { ok: false, mensagem: `Overpass respondeu ${r.status}.` };
+    try {
+      await testarOverpass(String(valores.servidor??""));
+      return {ok:true,mensagem:"Overpass conectado. "+cobertura};
+    } catch(e) {return {ok:false,mensagem:String(e)}}
   }
   return testarRastro(String(valores.url ?? ""), String(valores.token ?? ""));
 }

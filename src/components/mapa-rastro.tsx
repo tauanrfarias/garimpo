@@ -59,40 +59,8 @@ export function idLugar(l: Lugar & { id?: string }): string {
   return l.id || l.placeId || l.linkMaps || `${l.nome}-${l.endereco ?? ""}`;
 }
 
-export function temCelular(telefone: string | null): boolean {
-  return !!telefone && /9\d{4}[-\s]?\d{4}/.test(telefone);
-}
-
-export function ehQuente(l: Lugar): boolean {
-  return !temSiteProprio(l.site) && (l.nota ?? 0) >= 4.5 && temCelular(l.telefone);
-}
-
-/** Calcula score de oportunidade (0 a 100) para priorizar ataque no território. */
-/**
- * Chance de virar cliente (0–100). O peso do site depende do que você vende (Conta e sistema → O que você vende):
- * para quem vende site, não ter site é o sinal mais forte; para os outros, conta mais movimento e contato direto.
- */
-export function scoreOportunidade(l: Lugar, pesoSite: "forte" | "medio" | "neutro" = "forte"): number {
-  let pts = 0;
-  const siteInfo = classificarSite(l.site);
-  if (pesoSite === "forte") pts += siteInfo.tipo === "nenhum" ? 40 : siteInfo.tipo === "social" ? 34 : 8;
-  else if (pesoSite === "medio") pts += siteInfo.tipo === "social" ? 30 : siteInfo.tipo === "nenhum" ? 22 : 16;
-  else pts += 20;
-
-  if (temCelular(l.telefone)) pts += 25;
-  else if (l.telefone) pts += 8;
-
-  if ((l.nota ?? 0) >= 4.5) pts += 20;
-  else if ((l.nota ?? 0) >= 4.0) pts += 12;
-  else if ((l.nota ?? 0) > 0) pts += 5;
-
-  if ((l.totalAvaliacoes ?? 0) >= 50) pts += 15;
-  else if ((l.totalAvaliacoes ?? 0) >= 15) pts += 9;
-  else if ((l.totalAvaliacoes ?? 0) > 0) pts += 4;
-
-  return Math.min(100, pts);
-}
-
+import { ehQuente, scoreOportunidade, temCelular } from "@/lib/prioridade";
+export { ehQuente, scoreOportunidade, temCelular };
 export function resolverEtapa(l: LugarBusca, override?: StatusOverride, adicionadoId?: string): string | null {
   if (override?.etapa) return override.etapa;
   if (l.etapa) return l.etapa;
@@ -109,13 +77,7 @@ export function statusTerritorial(etapa: string | null): StatusTerritorial {
   return "virgem";
 }
 
-function linkWhatsapp(telefone: string | null): string | null {
-  if (!telefone) return null;
-  const digitos = telefone.replace(/\D/g, "");
-  if (digitos.length < 10) return null;
-  const comPais = digitos.startsWith("55") ? digitos : `55${digitos}`;
-  return `https://wa.me/${comPais}`;
-}
+
 
 type Props = {
   lugares: LugarBusca[];
@@ -472,7 +434,7 @@ export function MapaRastro({
           return { lugar, indice: idx + 1, id, etapa, status, score, contatadoEm, etapaEm };
         })
         .filter((item) => typeof item.lugar.latitude === "number" && typeof item.lugar.longitude === "number"),
-    [lugares, statusOverrides, adicionados],
+    [lugares, statusOverrides, adicionados,pesoSite],
   );
 
   // Estatísticas do HUD Detetive
@@ -484,7 +446,7 @@ export function MapaRastro({
     for (const item of enriquecidos) {
       if (item.status === "virgem") {
         virgens++;
-        if (ehQuente(item.lugar) || item.score >= 78) quentesVirgens++;
+        if (ehQuente(item.lugar,pesoSite)) quentesVirgens++;
       } else if (item.status === "cliente" || item.status === "respondeu") {
         clientes++;
         abordados++;
@@ -515,7 +477,7 @@ export function MapaRastro({
     const pontos: GeoJSON.FeatureCollection = {
       type: "FeatureCollection",
       features: visiveis.map((i) => {
-        const quente = i.status === "virgem" && (ehQuente(i.lugar) || i.score >= 78);
+        const quente = i.status === "virgem" && (ehQuente(i.lugar,pesoSite));
         return {
           type: "Feature",
           properties: { id: i.id, status: i.status, quente: quente ? 1 : 0, virgem: i.status === "virgem" ? 1 : 0, anel: quente ? COR_QUENTE : COR_STATUS[i.status], img: imagemDoPonto(i.lugar, i.status) },
@@ -816,7 +778,7 @@ export function MapaRastro({
   const sel = selecionadoItem;
   const selSite = sel ? classificarSite(sel.lugar.site) : null;
   const selCelular = sel ? temCelular(sel.lugar.telefone) : false;
-  const selWa = sel ? linkWhatsapp(sel.lugar.telefone) : null;
+  const selWa = selSite?.tipo==="whatsapp" ? selSite.url : null;
   const selNegocioId = sel ? statusOverrides[sel.id]?.negocioId || adicionados[sel.id] || sel.lugar.negocioId : undefined;
   const zoomPct = Math.round((zoomAtual / 14) * 100);
 
@@ -951,7 +913,7 @@ export function MapaRastro({
                   </span>
                   <span className="num inline-flex items-center gap-1 rounded-full bg-rebaixo px-2 py-0.5 text-[10px] font-bold text-tinta">
                     <Sparkles className="h-2.5 w-2.5 text-[#22c55e]" />
-                    {sel.score}% chance
+                    {sel.score}/100 de prioridade
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -998,7 +960,7 @@ export function MapaRastro({
                 </a>
               ) : (
                 <span className="selo selo-ok">
-                  <Globe className="h-3 w-3" /> sem site
+                  <Globe className="h-3 w-3" /> Sem página detectada
                 </span>
               )}
               <span className={`selo ${!sel.lugar.telefone ? "selo-erro" : selCelular ? "" : "selo-alerta"}`}>

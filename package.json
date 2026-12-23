@@ -9,6 +9,9 @@
     "node": ">=20.19"
   },
   "scripts": {
+    "campinas": "node servicos/rastro/node_modules/tsx/dist/cli.mjs scripts/campinas.ts",
+    "enriquecer": "node servicos/rastro/node_modules/tsx/dist/cli.mjs scripts/enriquecer.ts",
+    "test": "node servicos/rastro/node_modules/tsx/dist/cli.mjs --test scripts/*.test.ts",
     "setup": "node scripts/setup.mjs",
     "db": "node scripts/db.mjs",
     "dev": "node scripts/db.mjs --se-preciso && next dev",

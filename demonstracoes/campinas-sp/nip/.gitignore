@@ -1,0 +1,7 @@
+node_modules/
+dist/
+simulacao/
+.astro/
+*.png
+*.jpg
+lh.json

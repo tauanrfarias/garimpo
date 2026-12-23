@@ -29,6 +29,11 @@ if (provedor === "sqlite" && process.env.VERCEL) {
   process.exit(1);
 }
 if (provedor === "sqlite") mkdirSync(path.join(raiz, "dados"), { recursive: true });
+// O engine do Windows pode falhar no primeiro db push se o arquivo ainda não existir.
+// A abertura exclusiva protege bancos já criados e não toca URLs personalizadas.
+if (url === URL_PADRAO && !process.argv.includes("--gerar") && !existsSync("dados/garimpo.db")) {
+  writeFileSync("dados/garimpo.db", "", { flag: "wx" });
+}
 
 const so = (flag) => process.argv.includes(flag);
 const base = readFileSync("prisma/schema.base.prisma", "utf8");
